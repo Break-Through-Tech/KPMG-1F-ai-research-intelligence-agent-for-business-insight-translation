@@ -486,8 +486,14 @@ body[data-mode="recorded"] .recent { margin-top: var(--s2); }
 .checklist { list-style: none; display: grid; }
 .checklist li { display: grid; grid-template-columns: 16px 1fr; gap: var(--s3); padding: var(--s3) 0; border-top: 1px solid var(--border); font-size: var(--fs-md); line-height: 1.55; }
 .checklist li:last-child { border-bottom: 1px solid var(--border); }
-.checklist .box { width: 14px; height: 14px; margin-top: 4px; border: 1.5px solid var(--border-strong); border-radius: 4px; }
-.checklist .origin { margin-top: 2px; color: var(--faint); font-family: var(--mono); font-size: var(--fs-xs); }
+.checklist .check-box { width: 15px; height: 15px; margin: 4px 0 0; accent-color: var(--accent); cursor: pointer; }
+.checklist .check-box:disabled { cursor: default; }
+.checklist label { cursor: pointer; }
+.checklist .check-box:disabled + div label { cursor: default; }
+.checklist .origin { margin-top: 2px; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.5; }
+.checklist .origin-fold .inline-link { font-size: var(--fs-sm); }
+.checklist-progress { margin-bottom: var(--s2); color: var(--text-2); font-size: var(--fs-sm); }
+.review-scope { margin-bottom: var(--s2); }
 .review-issue p:first-child { color: var(--warn); }
 .verify-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-top: var(--s4); }
 
@@ -883,6 +889,7 @@ body[data-mode="recorded"] .recent { margin-top: var(--s2); }
   html { overflow: visible; }
   body { display: block; height: auto; overflow: visible; }
   .sidebar, .topbar, .dock, .drawer, .answer-footer .act-btn, .answer-more, .diagnostics { display: none !important; }
+  .answer-footer .review-state { display: inline-flex !important; }
   .app, .stage, .main, .scroll { display: block; height: auto; overflow: visible; }
   .brief-pane[hidden] { display: block !important; }
 }
@@ -1027,8 +1034,7 @@ body[data-mode="recorded"] .recent { margin-top: var(--s2); }
 @media (prefers-color-scheme: dark) { :root[data-theme="system"] .discrepancy-box { border-color: rgb(255 210 122 / .45); background: rgb(255 210 122 / .1); } }
 .review-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s2); }
 .origin-fold { margin-top: 2px; }
-.origin-fold > summary { color: var(--faint); font-size: var(--fs-xs); cursor: pointer; }
-.checklist .origin { font-size: var(--fs-xs); }
+.origin-fold > summary { color: var(--text-2); font-size: var(--fs-xs); cursor: pointer; }
 .brief-action { white-space: nowrap; flex: none; }
 .view-tab { white-space: nowrap; }
 :root:is([data-reading-size="150"], [data-reading-size="200"]) .view-tab .icon { display: none; }

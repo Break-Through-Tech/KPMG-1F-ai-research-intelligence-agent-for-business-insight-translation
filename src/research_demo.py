@@ -311,6 +311,10 @@ class DemoHandler(BaseHTTPRequestHandler):
                     result = self.library.review(parts[2], version_id=payload.get('version_id'),
                         fingerprint=payload.get('fingerprint'), reviewer=payload.get('reviewer'),
                         decision=payload.get('decision'), notes=payload.get('notes'))
+                elif parts[3] == 'checks':
+                    result = self.library.check(parts[2], version_id=payload.get('version_id'),
+                        fingerprint=payload.get('fingerprint'), key=payload.get('key'),
+                        checked=payload.get('checked'))
                 else:
                     raise KeyError('Unknown library route.')
             self.respond(200, result)

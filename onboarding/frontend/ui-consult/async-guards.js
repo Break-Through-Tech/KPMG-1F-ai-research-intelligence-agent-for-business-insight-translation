@@ -101,5 +101,25 @@
       || (key === 'title' ? norm(brief.title) === norm(value) : brief[key] === value));
   }
 
-  return {createNavGuard, createResultCache, writeFailure, reviewRecorded, briefChanged, importRecorded, sameJson};
+  /* A review form may submit only for the saved version that is on screen. `form` is what the
+     form was built for ({number, versionId}); `shown` is the answer on screen ({number, demo}).
+     Any mismatch (another answer, another version of the same brief, an unsaved answer) refuses. */
+  function reviewMatchesScreen(form, shown) {
+    const version = shown && shown.demo && shown.demo.library && shown.demo.library.version;
+    return Boolean(form && form.versionId && version && shown.number === form.number && version.id === form.versionId);
+  }
+
+  /* Request body for importing a snapshot file. The file's own text is placed in the body
+     unchanged: JSON.parse + JSON.stringify would rewrite numbers such as 0.0 as 0 and break the
+     snapshot's review fingerprint. Throws unless `text` is exactly one JSON value, so it cannot add
+     or override fields; `extra` holds the other fields (brief_id, expected_version). */
+  function rawJsonBody(field, text, extra = {}) {
+    JSON.parse(text);
+    const rest = Object.keys(extra).filter(key => key !== field)
+      .map(key => `,${JSON.stringify(key)}:${JSON.stringify(extra[key])}`).join('');
+    return `{${JSON.stringify(field)}:${text}${rest}}`;
+  }
+
+  return {createNavGuard, createResultCache, writeFailure, reviewRecorded, briefChanged, importRecorded, sameJson,
+    reviewMatchesScreen, rawJsonBody};
 });

@@ -40,7 +40,7 @@ FONTS = re.compile(r'fonts/[a-z0-9-]+\.woff2')  # bundled Inter and Source Serif
 BRIEF = r'/api/briefs/[0-9a-f]{32}'
 CONVERSATION = r'/api/conversations/[0-9a-f]{32,33}'
 READ_API = re.compile(rf'/api/(?:config|saved-result|evidence-table|briefs|conversations)|{BRIEF}|{CONVERSATION}')
-WRITE_API = re.compile(rf'/api/(?:research|briefs)|{BRIEF}(?:/reviews)?|{CONVERSATION}(?:/delete)?')
+WRITE_API = re.compile(rf'/api/(?:research|briefs)|{BRIEF}(?:/reviews|/checks)?|{CONVERSATION}(?:/delete)?')
 MODEL = 'gemini-3.1-flash-lite'
 
 

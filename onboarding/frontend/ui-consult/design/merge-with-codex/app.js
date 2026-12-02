@@ -177,6 +177,8 @@
     $('#library-open').toggleAttribute('aria-current', view === 'library');
     if (view === 'library') $('#library-open').setAttribute('aria-current', 'page');
     if (view !== 'thread') { suggestions.hidden = true; jumpLatest.hidden = true; }
+    // The review drawer belongs to the answer on screen; away from the thread there is none.
+    if (view !== 'thread' && document.body.classList.contains('review-open')) closeReviewDrawer();
     placeDock();
     autosize();
     syncTopbar();
@@ -791,6 +793,7 @@
     const turnDemo = turn.demoState;
     if (turnDemo) activeDemo = turnDemo;
     syncTopbar();
+    syncReviewDrawer({loading: !turnDemo});
     if (scroll) scroller.scrollTop = 0;
   }
   function showTurn(turn) {
@@ -2359,6 +2362,10 @@
         onclick: () => businessForm.requestSubmit()}, h('span', {text: 'Generate business insights'})) : null;
     paneAnswer.append(h('footer', {class: 'answer-footer'},
       h('div', {class: 'answer-footer-meta'},
+        // The recorded human decision for this saved version; automatic checks are never shown as approval.
+        h('button', {type: 'button', class: `act-btn review-state state ${review.tone}`, title: review.long,
+          'aria-label': `Human review: ${review.short}. Open review`, onclick: () => openWorkspace('review')},
+          icon(review.tone === 'ok' ? 'check' : 'shield'), h('span', {text: review.short})),
         h('button', {type: 'button', class: 'act-btn', onclick: () => openWorkspace('notes')}, icon('info'), h('span', {text: 'Research notes'})),
         businessEntry,
         demo.curated_preview ? h('span', {class: 'answer-demo-label', text: 'Demo with added examples'}) : null),
@@ -2485,8 +2492,63 @@
       h('button', {type: 'button', class: 'quiet-btn ws-jump', onclick: () => selectWorkspace('review', true)}, icon('shield'), h('span', {text: 'Review checks'}))].filter(Boolean));
     // Review: the saved brief's actual status and what a person needs to check.
     const reviewPanel = wsSection('review', 'Review');
-    const checklist = h('ol', {class: 'checklist'}, checks.map(item => h('li', null, h('span', {class: 'box', 'aria-hidden': 'true'}),
-      h('div', null, h('p', {text: item.text}), h('details', {class: 'origin-fold'}, h('summary', {text: 'Check origin'}), h('p', {class: 'origin', text: item.origin}))))));
+    /* The checklist is the reviewer's working record for this saved version, stored per version on the
+       server. Ticking items never approves anything; only a recorded review decision does. */
+    const library = demo.library;
+    let checklistEditable = Boolean(library && !library.brief.archived && library.version.id === library.brief.current_version);
+    const checklistMessage = h('p', {class: 'hint', role: 'status'});
+    const progress = h('p', {class: 'checklist-progress'});
+    const updateProgress = () => {
+      const {done, total} = EM.checklistProgress(checks, library?.checks);
+      progress.textContent = !total ? 'Nothing specific to check for this answer.'
+        : !library ? 'Save this answer as a brief to keep a checklist.'
+          : `${done} of ${total} checked${checklistEditable ? '' : ` · read only: version ${library.version.number} is not the latest version`}. Checking items is your working record; it does not approve this version.`;
+      document.querySelectorAll(`.review-checklist-count[data-number="${number}"]`).forEach(node => { node.textContent = checklistCountText(number); });
+    };
+    const syncBoxes = () => checklist.querySelectorAll('.check-box').forEach(box => { box.checked = library?.checks?.[box.dataset.key]?.checked === true; });
+    async function saveCheck(item, box) {
+      const checked = box.checked;
+      box.disabled = true;
+      checklistMessage.textContent = ''; checklistMessage.classList.remove('bad');
+      try {
+        const saved = await api(`/api/briefs/${library.brief.id}/checks`, {version_id: library.version.id,
+          fingerprint: library.version.fingerprint, key: item.key, checked});
+        library.checks = saved.checks;
+      } catch (error) {
+        if (error.status === 409) checklistEditable = false;
+        // Show what the server holds: a lost response may still have been saved.
+        try { library.checks = (await api(`/api/briefs/${library.brief.id}?version=${library.version.id}`)).library?.checks || library.checks; }
+        catch { /* keep the last confirmed state */ }
+        checklistMessage.classList.add('bad');
+        checklistMessage.textContent = error.status === 409
+          ? 'This version is no longer the latest, so its checklist cannot change. Open the latest version to continue.'
+          : 'The checklist change was not confirmed. The boxes show the last saved state.';
+      } finally {
+        syncBoxes();
+        checklist.querySelectorAll('.check-box').forEach(node => { node.disabled = !checklistEditable; });
+        updateProgress();
+      }
+    }
+    const targetAction = target => {
+      if (!target || (target.kind === 'business' && !businessPanel)) return null;
+      const [label, go] = {sources: ['Open the cited sources', () => setTab('sources', {scroll: true})],
+        notes: ['Open Research notes', () => openWorkspace('notes')],
+        business: ['Open Business insight', () => openWorkspace('business')],
+        table: ['Open this table', () => openTo(tableAnchor(target.table))]}[target.kind] || [];
+      return label ? h('p', null, h('button', {type: 'button', class: 'inline-link', onclick: go, text: label})) : null;
+    };
+    let checkIndex = 0;
+    const checklistItem = (item, className = '') => {
+      const id = `a${number}-check-${checkIndex++}`;
+      const box = h('input', {type: 'checkbox', class: 'check-box', id, checked: library?.checks?.[item.key]?.checked === true,
+        disabled: !checklistEditable, onchange: () => saveCheck(item, box)});
+      box.dataset.key = item.key;
+      return h('li', {class: className}, box,
+        h('div', null, h('label', {htmlFor: id, text: item.text}),
+          h('details', {class: 'origin-fold'}, h('summary', {text: 'Where this comes from'}),
+            h('p', {class: 'origin', text: item.why}), targetAction(item.target))));
+    };
+    const checklist = h('ol', {class: 'checklist'}, checks.map(item => checklistItem(item)));
     reviewPanel.append(h('section', {class: 'ws-group', id: `a${number}-verify`},
       h('div', {class: 'review-status'}, h('span', {class: `state ${reviewTone(demo)}`}, icon('shield'), h('span', {text: reviewText(demo)})),
         demo.library
@@ -2495,8 +2557,9 @@
       h('p', {class: 'section-note', text: demo.library
         ? 'Saving, quote matching and automated checks are not human approval. Approval applies only to this saved version.'
         : 'Save this draft as a brief first; reviews attach to a saved version.'}),
-      h('h3', {class: 'ws-h', text: 'Checks before relying on this answer'}), checklist,
+      h('h3', {class: 'ws-h', text: 'Checks before relying on this answer'}), progress, checklist, checklistMessage,
       h('p', {class: 'section-note', text: `Exports do not include the review record. Compare an exported file with saved version ${demo.library?.version?.number ?? '—'} before claiming it was approved.`})));
+    updateProgress();
     selectWorkspace(businessPanel ? 'business' : 'notes');
 
     /* A table-level count check: one actionable link near the answer; details in Research notes and Evidence. */
@@ -2513,9 +2576,12 @@
       const key = `${table.key}|${issue.phrase}`;
       if (reviewIssues.has(key)) return;
       reviewIssues.add(key);
-      checklist.append(h('li', {class: 'review-issue'}, h('span', {class: 'box', 'aria-hidden': 'true'}),
-        h('div', null, h('p', {text: `${tableTitle(table)} (${table.paper_title}): ${issue.text}`}),
-          h('details', {class: 'origin-fold'}, h('summary', {text: 'Check origin'}), h('p', {class: 'origin', text: 'Count check: answer claim vs. complete table'})))));
+      const item = {key: `table-count:${key}`, text: `${tableTitle(table)} (${table.paper_title}): ${issue.text}`,
+        why: 'The app counted the models listed in the complete table and compared that number with the number stated in the answer. They differ.',
+        target: {kind: 'table', table}};
+      checks.push(item);
+      checklist.append(checklistItem(item, 'review-issue'));
+      updateProgress();
       const quoted = summary.claims.some(claim => (claim.support || []).some(s => (s.quote || '').includes(issue.phrase)));
       ctx.addCaveat(h('span', {text: `${quoted ? 'The cited passage of the paper reports' : 'The answer states'} “${issue.phrase}”, but ${tableTitle(table)} of the same paper lists ${issue.distinct} models. The evidence does not settle which is right; confirm which models the figure covers before quoting it.`}), table);
       setCheckCount(body, checklist.children.length);
@@ -2659,23 +2725,56 @@
   /* ---------- Appendix tools (export, listen, run details) and the brief drawer ---------- */
   const reviewDrawer = $('#review-drawer'), reviewBody = $('#review-body');
   let reviewReturn = null;
+  let reviewOwner = null; // {turn, versionId}: the answer and saved version the drawer was built for
   function setReview(open, trigger = null) {
-    if (open && trigger) reviewReturn = trigger;
+    if (open && trigger && !reviewDrawer.contains(trigger)) reviewReturn = trigger;
     if (open) setInspector(false, null, {motion: false});
     document.body.classList.toggle('review-open', open);
     reviewDrawer.inert = !open;
     if (!open) focusInitiator(reviewReturn);
   }
   $('#review-close').addEventListener('click', () => setReview(false));
-  function openReview(demo, number, onChanged, trigger) {
+  function openReview(demo, number, onChanged, trigger, {focus = true} = {}) {
+    const turn = document.getElementById(`turn-${number}`);
+    if (turn && turn !== activeTurn) { syncReviewDrawer(); return; } // never show a brief that is not on screen
+    reviewOwner = {turn, versionId: demo.library?.version?.id ?? null};
     const panel = h('div', {class: 'review-panel', id: `a${number}-panel-brief`});
     briefPanel(panel, demo, onChanged, number);
     $('#review-heading').textContent = demo.library ? 'Brief and review' : 'Save this answer';
     $('#review-kicker').textContent = demo.library ? `Brief · version ${demo.library.version.number}` : 'Brief';
+    const hadFocus = reviewDrawer.contains(document.activeElement);
     reviewBody.replaceChildren(panel);
     reviewBody.scrollTop = 0;
     setReview(true, trigger);
-    $('#review-heading').focus({preventScroll: true});
+    if (focus || hadFocus) $('#review-heading').focus({preventScroll: true});
+  }
+
+  /* Keep an open drawer on the answer and version on screen (audit 2026-12-01: after "Open this
+     version", the drawer still offered the newer version's approval form). It follows the answer
+     on screen, waits while that answer loads, and closes when there is nothing to review. */
+  function syncReviewDrawer({loading = false} = {}) {
+    if (!document.body.classList.contains('review-open')) return;
+    const shown = activeTurn?.demoState;
+    if (reviewOwner && reviewOwner.turn === activeTurn && shown && (shown.demo.library?.version?.id ?? null) === reviewOwner.versionId) return;
+    if (shown && activeTurn.tools) return activeTurn.tools.reveal('brief', {focus: false});
+    if (loading && activeTurn) {
+      reviewOwner = {turn: activeTurn, versionId: undefined};
+      $('#review-kicker').textContent = 'Brief';
+      reviewBody.replaceChildren(h('p', {class: 'muted small', role: 'status', text: 'Opening the answer on screen…'}));
+      return;
+    }
+    closeReviewDrawer();
+  }
+  function closeReviewDrawer() {
+    reviewOwner = null;
+    reviewBody.replaceChildren();
+    setReview(false);
+  }
+  function checklistCountText(number) {
+    const boxes = [...document.querySelectorAll(`#turn-${number} .checklist .check-box`)];
+    const done = boxes.filter(box => box.checked).length;
+    return boxes.length ? `Checklist: ${done} of ${boxes.length} checked. Only the decision below records approval.`
+      : 'Only the decision below records approval.';
   }
 
   function answerTools(demo, number, answer, onChanged) {
@@ -2697,14 +2796,24 @@
         !real ? h('p', {class: 'muted', text: `Your question (not executed): ${demo.submitted_request.query}`}) : null,
         h('pre', {class: 'json', tabIndex: 0, text: JSON.stringify(demo, null, 2)}));
     });
-    const open = key => {
-      if (key === 'brief') return openReview(demo, number, onChanged, document.activeElement);
+    const open = (key, options) => {
+      if (key === 'brief') return openReview(demo, number, onChanged, document.activeElement, options);
     };
-    return {number, open, reveal: key => open(key), inspect: trigger => showEvidence(demo, number, 0, trigger), prepareListen, listenPanel, diagnostics};
+    return {number, open, reveal: (key, options) => open(key, options), inspect: trigger => showEvidence(demo, number, 0, trigger), prepareListen, listenPanel, diagnostics};
   }
   function snapshotButton(demo) {
-    return btn('Export snapshot JSON', () => {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(demo, null, 2)], {type: 'application/json'}));
+    return btn('Export snapshot JSON', async () => {
+      // A saved version is exported exactly as the server stores it. Re-serialising it in the browser
+      // rewrites numbers such as 0.0 as 0, which breaks the snapshot's review fingerprint on import.
+      const {brief, version} = demo.library || {};
+      let text = null;
+      if (brief && version) {
+        try {
+          const response = await fetch(`/api/briefs/${brief.id}?version=${version.id}`, {signal: AbortSignal.timeout(15000)});
+          if (response.ok) text = await response.text();
+        } catch { /* fall back to the copy in the page */ }
+      }
+      const url = URL.createObjectURL(new Blob([text ?? JSON.stringify(demo, null, 2)], {type: 'application/json'}));
       const link = h('a', {href: url, download: 'research-snapshot.json'}); document.body.append(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }, 'quiet-btn', 'download');
@@ -2766,12 +2875,14 @@
       if (document.body.classList.contains('insp-open') && turn === activeTurn) showEvidence(demo, number);
       $('#evidence-toggle').hidden = false;
       markAnswerReady(answer);
+      if (turn === activeTurn) syncReviewDrawer();
       announce(readyAnnouncement(demo, number), false);
       if (liveSynthesis && !demo.library?.replayed) refreshBudget();
       return tools;
     }
     answer.append(h('div', {class: 'block-failed'}, h('p', {class: 'lead-plain', text: 'No answer was produced.'}),
       h('p', {class: 'aside-line bad'}, icon('alert'), h('span', {text: demo.error?.message || String(demo.error || 'The research request did not return a result.')}))));
+    if (turn === activeTurn) syncReviewDrawer();
     markAnswerReady(answer);
     announce(readyAnnouncement(demo, number), false);
     return null;
@@ -2874,6 +2985,7 @@
     thread.querySelectorAll(':scope > .turn, :scope > .divider').forEach(node => node.remove());
     $('#session-list')?.replaceChildren();
     activeTurn = null; activeDemo = null;
+    syncReviewDrawer();
     needsDivider = false;
     renderSidebar();
   }
@@ -3355,7 +3467,8 @@
   /* ---------- Saved briefs (same /api/briefs contract as ui/brief-library.js) ---------- */
   async function api(path, payload) {
     const response = await fetch(path, {signal: AbortSignal.timeout(15000),
-      ...(payload === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)})});
+      ...(payload === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: typeof payload === 'string' ? payload : JSON.stringify(payload)})});
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const error = new Error((typeof data.error === 'string' && data.error) || 'Saved work is unavailable.');
@@ -3741,10 +3854,12 @@
       operation(input, message, async () => {
         if (!input.files[0]) return;
         if (input.files[0].size > 8_000_000) throw new Error('Snapshot exceeds 8 MB.');
-        const value = JSON.parse(await input.files[0].text());
+        const text = await input.files[0].text();
+        const value = JSON.parse(text);
         input.value = '';
         importedResult = value.result ? value.result : value;
-        const saved = await api('/api/briefs', {...(value.result ? {envelope: value} : {result: value}), ...(target || {})});
+        // The file's text goes to the server unchanged so its review fingerprint still matches.
+        const saved = await api('/api/briefs', AsyncGuards.rawJsonBody(value.result ? 'envelope' : 'result', text, target || {}));
         await onSaved(saved, token);
       }, {write: true, reconcile, onReconciled});
     });
@@ -3857,14 +3972,22 @@
       const approvalBlocked = Boolean(gate) && gate.assessment?.verdict !== 'potentially_feasible';
       let decision = null; // no preselected decision: a reviewer must choose deliberately
       const decisions = h('div', {class: 'decisions', role: 'radiogroup', 'aria-label': 'Review decision'});
-      for (const [value, label, hint, iconName] of [['approve', 'Approve this version', approvalBlocked ? 'Unavailable: the risk & compliance assessment is unresolved.' : 'Records human approval of this exact snapshot.', 'check'],
-        ['revise', 'Request changes', 'Notes are required.', 'pencil'], ['reject', 'Reject this version', 'Marks the snapshot as not usable.', 'x']]) {
+      for (const [value, label, hint, iconName] of [['approve', `Approve version ${version.number}`, approvalBlocked ? 'Unavailable: the risk & compliance assessment is unresolved.' : 'Records human approval of this exact snapshot.', 'check'],
+        ['revise', 'Request changes', 'Notes are required.', 'pencil'], ['reject', `Reject version ${version.number}`, 'Marks the snapshot as not usable.', 'x']]) {
         decisions.append(h('label', {class: `decision ${value}`}, h('input', {type: 'radio', name: `${panel.id}-decision`, value, checked: value === decision, disabled: value === 'approve' && approvalBlocked,
           onchange: () => { decision = value; }}), icon(iconName), h('span', null, h('strong', {text: label}), h('small', {text: hint}))));
       }
       const send = h('button', {type: 'submit', class: 'solid-btn'}, icon('shield'), h('span', {text: 'Record review'}));
       const reviewForm = h('form', {class: 'review-form', onsubmit: event => {
         event.preventDefault();
+        if (!AsyncGuards.reviewMatchesScreen({number, versionId: version.id}, activeTurn?.demoState)) {
+          const text = 'Nothing was recorded: this form was for a different version from the one on screen. The panel now shows the version on screen.';
+          syncReviewDrawer();
+          const status = reviewBody.querySelector('.review-panel .hint[role="status"]');
+          if (status) { status.textContent = text; status.classList.add('bad'); }
+          announce(text);
+          return;
+        }
         if (!decision) { message.textContent = 'Choose a decision: approve, request changes or reject.'; message.classList.add('bad'); decisions.querySelector('input:not(:disabled)').focus(); return; }
         if (!reviewer.value.trim()) { message.textContent = 'Reviewer name is required.'; message.classList.add('bad'); reviewer.focus(); return; }
         if (decision === 'revise' && !notes.value.trim()) { message.textContent = 'Describe the requested changes in the review notes.'; message.classList.add('bad'); notes.focus(); return; }
@@ -3875,7 +3998,9 @@
             const latest = await api(`/api/briefs/${brief.id}?version=${version.id}`);
             return {applied: AsyncGuards.reviewRecorded(reviews, latest.library?.reviews, sent) ? true : null, latest};
           }, onReconciled: showReconciled});
-      }}, decisions,
+      }}, h('p', {class: 'muted small review-scope'}, h('strong', {text: `Reviewing version ${version.number}, the version on screen. `}),
+          h('span', {class: 'review-checklist-count', 'data-number': String(number), text: checklistCountText(number)})),
+        decisions,
         h('div', {class: 'field'}, h('label', {htmlFor: reviewer.id, text: 'Reviewer name'}), reviewer),
         h('div', {class: 'field'}, h('label', {htmlFor: notes.id, text: 'Review notes (required for changes)'}), notes), send);
       reviewPane.push(reviewForm);

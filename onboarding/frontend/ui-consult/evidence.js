@@ -475,46 +475,66 @@
       citations: [...paper.citations].sort((a, b) => a - b)}));
   }
 
-  /* One generated list of what still needs a person, each item tied to the field it came from. */
+  /* What a person should check before relying on the answer. Each item has a stable `key` (its
+     checklist state is saved per version), a plain explanation of where it comes from (`why`) and,
+     where useful, the part of the answer to open (`target`). Human approval is not an item here:
+     it is recorded only by an explicit review decision, shown separately. */
   function verificationItems(demo, tables) {
     const result = demo.result;
     const items = [];
     if (!result) return items;
     if (result.summary?.support_check) {
-      items.push({text: 'Claim support was checked by exact quote membership only, not by meaning. Read each cited quote against its claim.',
-        origin: `summary.support_check = ${result.summary.support_check}`});
+      items.push({key: 'quote-support',
+        text: 'Read each cited quote against its claim. The quotes were matched word for word, not checked for meaning.',
+        why: 'The app confirmed that every quoted passage appears word for word in its paper. It did not judge whether the passage supports the statement it is attached to.',
+        target: {kind: 'sources'}});
     }
     if (result.summary?.quality_review) {
-      items.push({text: 'The relevance and support review was done by a model, not an independent person.',
-        origin: `summary.quality_review.reviewer = ${result.summary.quality_review.reviewer || 'model'}`});
+      items.push({key: 'model-review',
+        text: 'The relevance and support review was done by a model, not an independent person.',
+        why: 'A model rated how relevant each source is and how well it supports the answer. Its verdicts are under Research notes, Claim support; no person has checked them.',
+        target: {kind: 'notes'}});
     }
     for (const table of tables) {
       if (!table.headerStatus.verified) {
-        items.push({text: `Check the column labels of ${table.table_id} (${table.paper_title}) against the paper.`,
-          origin: `header_review = ${table.header_review || 'not recorded'}`});
+        items.push({key: `table-headings:${table.key}`,
+          text: `Check the column labels of ${table.table_id} (${table.paper_title}) against the paper.`,
+          why: 'The column labels of this table were read automatically from the paper and have not been confirmed, so a number could sit under the wrong heading.',
+          target: {kind: 'table', table}});
       }
       if (table.fidelity !== 'round_trip_ok') {
-        items.push({text: `${table.table_id}: structured cells did not match the cited text; rely on the paper.`, origin: 'round-trip check'});
+        items.push({key: `table-cells:${table.key}`,
+          text: `${table.table_id}: structured cells did not match the cited text; rely on the paper.`,
+          why: 'When the app rebuilt this table from its cells, the result did not match the passage that was cited, so the cells may be misaligned.',
+          target: {kind: 'table', table}});
       }
     }
     if (demo.plain_language?.status === 'available' && demo.plain_language.claims?.length) {
-      items.push({text: 'Plain-language rewrites have not been reviewed for meaning and uncertainty.', origin: 'plain_language.status = available'});
+      items.push({key: 'plain-language',
+        text: 'Plain-language rewrites have not been reviewed for meaning and uncertainty.',
+        why: 'A model rewrote the findings in plain language. Switch the explanation style under the answer to compare each rewrite with the original wording.',
+        target: null});
     }
     const checkpoint = result.regulatory_checkpoint;
     if (checkpoint && checkpoint.status !== 'assessed') {
-      items.push({text: `Risk & compliance assessment is ${checkpoint.status}; no regulatory conclusion exists.`, origin: 'regulatory_checkpoint.status'});
+      items.push({key: 'regulatory',
+        text: 'Risk & compliance assessment did not finish; no regulatory conclusion exists.',
+        why: 'The risk and compliance step did not produce an assessment for this answer, so nothing here says whether the idea is permissible.',
+        target: {kind: 'business'}});
     }
     if (result.business_insight?.implications?.length) {
-      items.push({text: 'Business implications are conditional interpretations; confirm the assumptions with the client context.',
-        origin: 'business_insight.implications[].assumptions'});
-    }
-    const decision = demo.library?.reviews?.at(-1)?.decision;
-    if (decision !== 'approve') {
-      items.push({text: decision ? `The latest human review is "${decision}"; this version is not approved.`
-        : demo.library ? 'No person has approved this saved version yet. Record a review.' : 'No person has approved this answer. Save it as a brief and record a review.',
-        origin: demo.library ? 'brief review history' : 'not saved'});
+      items.push({key: 'business-assumptions',
+        text: 'Business implications are conditional interpretations; confirm the assumptions with the client context.',
+        why: 'Each business implication was drafted from the research and lists the assumptions it depends on. Those assumptions describe the client and have not been confirmed.',
+        target: {kind: 'business'}});
     }
     return items;
+  }
+
+  /* How many checklist items are ticked in the saved state for this version. */
+  function checklistProgress(items, saved) {
+    const done = items.filter(item => saved && saved[item.key] && saved[item.key].checked === true).length;
+    return {done, total: items.length};
   }
 
 
@@ -542,5 +562,5 @@
   return {namedStudies, parseNumber, compareParsed, sortRows, columnSortKind, chartLayout, panelScale, MIN_PANEL_WIDTH,
     panelUnit, chartTitle, takeawayFor, chartIntent, previewTables, barLayout, barScale, BARS,
     rowText, roundTripOk, buildTables, mergeComplete, chartPlan, panelSeries,
-    studies, verificationItems, citationMap, headerStatus, EMPTY_CELL};
+    studies, verificationItems, checklistProgress, citationMap, headerStatus, EMPTY_CELL};
 });

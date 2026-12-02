@@ -13,6 +13,9 @@ from src.research_contracts import validate_request, validate_result
 from src.research_review import make_review_packet, record_human_decision, require_current_review
 
 
+MAX_CHECKS = 100
+
+
 class BriefConflict(ValueError):
     """The caller's version is no longer the current version."""
 
@@ -103,6 +106,19 @@ class BriefStore:
                     BEGIN SELECT RAISE(ABORT, 'Reviews are append-only'); END;
                 CREATE TRIGGER IF NOT EXISTS reviews_immutable_delete BEFORE DELETE ON reviews
                     BEGIN SELECT RAISE(ABORT, 'Reviews are append-only'); END;
+                -- A reviewer's working checklist for one saved version. Ticking an item is never
+                -- approval: only a row in `reviews` records a decision. Append-only; the latest
+                -- row per key is the item's state.
+                CREATE TABLE IF NOT EXISTS review_checks (
+                    id INTEGER PRIMARY KEY, version_id TEXT NOT NULL REFERENCES brief_versions(id),
+                    check_key TEXT NOT NULL, checked INTEGER NOT NULL CHECK(checked IN (0,1)),
+                    created_at TEXT NOT NULL, fingerprint TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS review_check_version ON review_checks(version_id, id);
+                CREATE TRIGGER IF NOT EXISTS review_checks_immutable_update BEFORE UPDATE ON review_checks
+                    BEGIN SELECT RAISE(ABORT, 'Checklist history is append-only'); END;
+                CREATE TRIGGER IF NOT EXISTS review_checks_immutable_delete BEFORE DELETE ON review_checks
+                    BEGIN SELECT RAISE(ABORT, 'Checklist history is append-only'); END;
                 -- Conversations group immutable research turns (src/conversation_store.py). Removing a
                 -- conversation from history is a soft delete: briefs, versions and reviews are kept.
                 CREATE TABLE IF NOT EXISTS conversations (
@@ -208,8 +224,18 @@ class BriefStore:
             'SELECT id,number,created_at,audience FROM brief_versions WHERE brief_id=? ORDER BY number DESC',
             (brief_id,))]
         envelope['library'] = {'brief': brief, 'version': version, 'versions': versions,
-                               'reviews': reviews, 'replayed': True}
+                               'reviews': reviews, 'checks': self._checks(db, version), 'replayed': True}
         return envelope
+
+    @staticmethod
+    def _checks(db, version):
+        checks = {}
+        for row in db.execute('SELECT check_key, checked, created_at, fingerprint FROM review_checks '
+                              'WHERE version_id=? ORDER BY id', (version['id'],)):
+            if row['fingerprint'] != version['fingerprint']:
+                raise ValueError('Saved checklist integrity check failed.')
+            checks[row['check_key']] = {'checked': bool(row['checked']), 'updated_at': row['created_at']}
+        return checks
 
     def load(self, brief_id, version_id=None):
         with self.connection() as db:
@@ -270,3 +296,24 @@ class BriefStore:
                        (version_id, datetime.now(timezone.utc).isoformat(), reviewer,
                         decision, notes, fingerprint, _json(reviewed)))
             return self._load(db, brief_id, version_id)
+
+    def check(self, brief_id, *, version_id, fingerprint, key, checked):
+        """Tick or untick one checklist item of the current version. This is not a review decision."""
+        key = _text(key, 'Checklist item', 300)
+        if type(checked) is not bool:
+            raise ValueError('Checked must be true or false.')
+        with self.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            self._current(self._brief(db, brief_id), version_id)
+            version = dict(db.execute('SELECT id, fingerprint FROM brief_versions WHERE brief_id=? AND id=?',
+                                      (brief_id, version_id)).fetchone())
+            if fingerprint != version['fingerprint']:
+                raise BriefConflict('Snapshot changed. Reopen before updating the checklist.')
+            checks = self._checks(db, version)
+            if key not in checks and len(checks) >= MAX_CHECKS:
+                raise ValueError('Too many checklist items for one version.')
+            now = datetime.now(timezone.utc).isoformat()
+            db.execute('INSERT INTO review_checks(version_id,check_key,checked,created_at,fingerprint) VALUES(?,?,?,?,?)',
+                       (version_id, key, int(checked), now, fingerprint))
+            checks[key] = {'checked': checked, 'updated_at': now}
+            return {'version_id': version_id, 'checks': checks}

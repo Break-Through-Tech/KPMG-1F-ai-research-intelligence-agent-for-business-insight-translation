@@ -612,7 +612,16 @@
     clearTimeout(previewTimer);
     previewTimer = setTimeout(() => {
       if (!quotePreview.contains(document.activeElement) && document.activeElement !== previewTrigger && !quotePreview.matches(':hover')) closePreview();
-    }, 180);
+    }, 320); // long enough to move the pointer from the citation into the preview
+  }
+  // The hover preview shows a short excerpt; the full passage stays one click away in the source inspector.
+  const PREVIEW_CHARS = 300;
+  function excerptOf(text) {
+    const flat = String(text || '').replace(/\s+/g, ' ').trim();
+    if (flat.length <= PREVIEW_CHARS) return {text: flat, cut: false};
+    const head = flat.slice(0, PREVIEW_CHARS);
+    const space = head.lastIndexOf(' ');
+    return {text: `${head.slice(0, space > PREVIEW_CHARS * 0.7 ? space : PREVIEW_CHARS)}…`, cut: true};
   }
   function showQuote(item, demo, number, index, trigger) {
     clearTimeout(previewTimer);
@@ -632,23 +641,42 @@
     }
     actions.append(h('button', {type: 'button', class: 'solid-btn small', 'aria-label': `Inspect source context, ${citationSourceContext(passage)}`,
       onclick: () => { closePreview(); showEvidence(demo, number, index, trigger, item); }}, h('span', {text: 'Inspect source context'}), icon('chevron')));
+    const excerpts = (quotes.length ? quotes : [passage.text]).map(excerptOf);
     quotePreview.replaceChildren(
       h('div', {class: 'quote-head'}, h('span', {class: 'cite-num', text: String(index + 1)}),
         h('p', {class: 'quote-label', text: quotes.length ? 'Cited quote' : 'Source passage'}), close),
-      h('div', {class: 'quote-excerpts'}, (quotes.length ? quotes : [passage.text]).map(quote => h('blockquote', {math: quote}))),
-      h('p', {class: 'quote-source', text: `${passage.title} · ${sourceLocation(passage)}`}), actions);
+      h('div', {class: 'quote-body', tabIndex: -1},
+        h('div', {class: 'quote-excerpts'}, excerpts.map(quote => h('blockquote', {math: quote.text}))),
+        excerpts.some(quote => quote.cut) ? h('p', {class: 'quote-more', text: 'Excerpt. Inspect the source for the full passage.'}) : null),
+      h('div', {class: 'quote-foot'}, h('p', {class: 'quote-source', text: `${passage.title} · ${sourceLocation(passage)}`}), actions));
     quotePreview.showPopover();
     positionQuotePreview();
   }
+  /* Keep the whole preview on screen: below the citation when it fits, otherwise on the side with more
+     room, and beside it when neither side has room. Its height is capped to the space available; the
+     excerpt scrolls inside while the header and the source buttons stay visible. */
   function positionQuotePreview() {
     if (!previewTrigger || !quotePreview.matches(':popover-open')) return;
+    const margin = 12, gap = 8, cap = 340;
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
     const rect = previewTrigger.getBoundingClientRect();
+    const roomBelow = vh - rect.bottom - gap - margin, roomAbove = rect.top - gap - margin;
+    quotePreview.style.maxHeight = `${Math.min(cap, vh - 2 * margin)}px`;
+    const natural = quotePreview.getBoundingClientRect().height;
+    let side = natural <= roomBelow ? 'below' : natural <= roomAbove ? 'above' : roomBelow >= roomAbove ? 'below' : 'above';
+    if (Math.max(roomBelow, roomAbove) < 180) side = 'beside';
+    if (side !== 'beside') quotePreview.style.maxHeight = `${Math.min(cap, side === 'below' ? roomBelow : roomAbove)}px`;
     const box = quotePreview.getBoundingClientRect();
-    quotePreview.style.left = `${Math.max(12, Math.min(rect.left - 16, innerWidth - box.width - 12))}px`;
-    const below = rect.bottom + 8 + box.height <= innerHeight - 12;
-    quotePreview.dataset.side = below ? 'below' : 'above';
-    const top = below ? rect.bottom + 8 : rect.top - box.height - 8;
-    quotePreview.style.top = `${Math.max(12, Math.min(top, innerHeight - box.height - 12))}px`;
+    const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
+    let left = clamp(rect.left - 16, margin, vw - box.width - margin);
+    let top = side === 'below' ? rect.bottom + gap : side === 'above' ? rect.top - gap - box.height : rect.top - 24;
+    if (side === 'beside') {
+      left = rect.right + gap + box.width <= vw - margin ? rect.right + gap
+        : rect.left - gap - box.width >= margin ? rect.left - gap - box.width : left;
+    }
+    quotePreview.dataset.side = side;
+    quotePreview.style.left = `${clamp(left, margin, Math.max(margin, vw - box.width - margin))}px`;
+    quotePreview.style.top = `${clamp(top, margin, Math.max(margin, vh - box.height - margin))}px`;
   }
   quotePreview.addEventListener('pointerenter', () => clearTimeout(previewTimer));
   quotePreview.addEventListener('pointerleave', deferClosePreview);
@@ -1691,20 +1719,29 @@
       reject: {tone: 'bad', short: `Rejected${by}`, long: `Rejected${by}${on}. Do not use this version.${note}`},
     }[latest.decision] || {tone: 'draft', short: 'Review status unknown', long: `Unrecognised review decision “${latest.decision}”.`};
   }
-  // The shared exporter's message always says "not approved"; replace it with the recorded review state.
-  function exportControls(demo, number) {
-    const group = AnswerExport.controls(demo, number);
-    const status = group.querySelector('[role="status"]');
-    group.addEventListener('click', () => queueMicrotask(() => {
-      if (status && /download requested/.test(status.textContent)) status.textContent = status.textContent.replace(/Pending review; not approved\./, `Review record: ${humanReview(demo).short}.`);
-    }));
-    return group;
+  // The answer's only export: the shared HTML exporter (snapshot JSON stays in the brief's Manage tab).
+  function exportHtml(demo, number) {
+    let url;
+    try {
+      url = URL.createObjectURL(new Blob([AnswerExport.build(demo, 'html')], {type: 'text/html;charset=utf-8'}));
+      const link = h('a', {href: url, download: `research-result-${number}.html`});
+      document.body.append(link); link.click(); link.remove();
+      announce(`HTML download requested. Review record: ${humanReview(demo).short}.`);
+    } catch {
+      announce('HTML export failed. Your answer is unchanged; retry.');
+    } finally {
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
   }
   // What a reviewer should resolve, taken from the answer as shown (material notes first, then routine checks).
   function issueList(number) {
     const turn = document.getElementById(`turn-${number}`);
     const texts = turn ? [...turn.querySelectorAll('.ws-panel .notes-list > li')].map(li => li.textContent.trim()).filter(Boolean) : [];
-    return texts.length ? h('ul', {class: 'bullets'}, texts.map(text => h('li', {text}))) : h('p', {class: 'muted small', text: 'The automatic checks recorded no outstanding issues for this version.'});
+    if (!texts.length) return h('p', {class: 'muted small', text: 'No outstanding issues were recorded for this version.'});
+    const list = items => h('ul', {class: 'bullets'}, items.map(text => h('li', {text})));
+    // The first three stay visible; the rest are one click away, so the decision form stays in view.
+    return h('div', {class: 'issue-list'}, list(texts.slice(0, 3)),
+      texts.length > 3 ? h('details', {class: 'issues-more'}, h('summary', {text: `Show ${texts.length - 3} more`}), list(texts.slice(3))) : null);
   }
   // Table checks can add a material issue after the workspace opened; keep its list current.
   function refreshIssues(number) {
@@ -1714,7 +1751,7 @@
     return h('section', {class: 'review-issues', 'aria-label': 'Outstanding issues', 'data-number': String(number)},
       h('p', {class: 'term', text: 'Outstanding issues'}),
       issueList(number),
-      h('a', {href: `#a${number}-verify`, class: 'link-btn', onclick: event => { event.preventDefault(); openTo(`#a${number}-verify`); }, text: 'See every check and where it comes from'}));
+      h('a', {href: `#a${number}-verify`, class: 'link-btn', onclick: event => { event.preventDefault(); openTo(`#a${number}-verify`); }, text: 'Open the checklist'}));
   }
   function verificationLine(demo, number, checks, tables, tools) {
     const review = humanReview(demo);
@@ -2346,16 +2383,9 @@
     /* Reading footer. Source and review metadata live in their dedicated views. */
     const review = humanReview(demo);
     const quoteChecked = isSynthesis(demo) || Boolean(summary.support_check);
-    const moreActions = h('details', {class: 'answer-more'},
-      h('summary', {class: 'act-btn'}, h('span', {text: 'More actions'}), icon('down')),
-      h('div', {class: 'answer-more-body'},
-        tools.listenPanel,
-        view?.status === 'available' && claimNodes.length ? h('div', {class: 'answer-explanation'},
-          h('p', {id: `a${number}-explain-label`, text: 'Explanation style'}), explanationSwitch(`a${number}-explain-label`)) : null,
-        h('div', {class: 'answer-downloads'}, h('p', {text: 'Export answer'}), exportControls(demo, number), snapshotButton(demo),
-          h('p', {class: 'export-note', text: demo.curated_preview ? 'The export includes the examples added for this demo.'
-            : `Exports contain the original draft and sources. Review record: ${review.short}.`}))));
-    moreActions.addEventListener('toggle', () => { if (moreActions.open) tools.prepareListen(); });
+    const exportButton = h('button', {type: 'button', class: 'act-btn answer-export',
+      title: demo.curated_preview ? 'The export includes the examples added for this demo.' : `Original draft and sources. Review record: ${review.short}.`,
+      onclick: () => exportHtml(demo, number)}, icon('download'), h('span', {text: 'Export HTML'}));
     const businessEntry = insight?.implications?.length && !businessForm
       ? btn('View business insight', () => openWorkspace('business'), 'act-btn business-entry')
       : businessForm && !insight?.implications?.length && !askInline && !retryInline ? h('button', {type: 'button', class: 'act-btn business-entry', 'data-business-trigger': '',
@@ -2369,7 +2399,7 @@
         h('button', {type: 'button', class: 'act-btn', onclick: () => openWorkspace('notes')}, icon('info'), h('span', {text: 'Research notes'})),
         businessEntry,
         demo.curated_preview ? h('span', {class: 'answer-demo-label', text: 'Demo with added examples'}) : null),
-      moreActions));
+      exportButton));
 
     /* ---- Workspace: Business insight / Research notes / Review ---- */
     const wsTabs = h('div', {class: 'ws-tabs', role: 'tablist', 'aria-label': 'Workspace sections'});
@@ -2502,7 +2532,7 @@
       const {done, total} = EM.checklistProgress(checks, library?.checks);
       progress.textContent = !total ? 'Nothing specific to check for this answer.'
         : !library ? 'Save this answer as a brief to keep a checklist.'
-          : `${done} of ${total} checked${checklistEditable ? '' : ` · read only: version ${library.version.number} is not the latest version`}. Checking items is your working record; it does not approve this version.`;
+          : `${done} of ${total} done${checklistEditable ? '' : ` · read only, version ${library.version.number} is not the latest`} · Ticking items does not approve this version.`;
       document.querySelectorAll(`.review-checklist-count[data-number="${number}"]`).forEach(node => { node.textContent = checklistCountText(number); });
     };
     const syncBoxes = () => checklist.querySelectorAll('.check-box').forEach(box => { box.checked = library?.checks?.[box.dataset.key]?.checked === true; });
@@ -2531,22 +2561,24 @@
     }
     const targetAction = target => {
       if (!target || (target.kind === 'business' && !businessPanel)) return null;
-      const [label, go] = {sources: ['Open the cited sources', () => setTab('sources', {scroll: true})],
-        notes: ['Open Research notes', () => openWorkspace('notes')],
-        business: ['Open Business insight', () => openWorkspace('business')],
-        table: ['Open this table', () => openTo(tableAnchor(target.table))]}[target.kind] || [];
-      return label ? h('p', null, h('button', {type: 'button', class: 'inline-link', onclick: go, text: label})) : null;
+      const [label, go] = {sources: ['View cited sources', () => setTab('sources', {scroll: true})],
+        notes: ['View research notes', () => openWorkspace('notes')],
+        business: ['View business insight', () => openWorkspace('business')],
+        table: [`Inspect ${target.table ? tableTitle(target.table) : 'table'}`, () => openTo(tableAnchor(target.table))]}[target.kind] || [];
+      return label ? h('button', {type: 'button', class: 'inline-link check-link', onclick: go}, h('span', {text: label}), icon('arrow')) : null;
     };
     let checkIndex = 0;
     const checklistItem = (item, className = '') => {
       const id = `a${number}-check-${checkIndex++}`;
       const box = h('input', {type: 'checkbox', class: 'check-box', id, checked: library?.checks?.[item.key]?.checked === true,
-        disabled: !checklistEditable, onchange: () => saveCheck(item, box)});
+        disabled: !checklistEditable, 'aria-describedby': `${id}-detail`, onchange: () => saveCheck(item, box)});
       box.dataset.key = item.key;
+      const title = item.target?.kind === 'table' && item.target.table ? `${item.title} · ${tableTitle(item.target.table)}` : item.title;
       return h('li', {class: className}, box,
-        h('div', null, h('label', {htmlFor: id, text: item.text}),
-          h('details', {class: 'origin-fold'}, h('summary', {text: 'Where this comes from'}),
-            h('p', {class: 'origin', text: item.why}), targetAction(item.target))));
+        h('div', {class: 'check-body'}, h('label', {class: 'check-title', htmlFor: id, text: title}),
+          h('p', {class: 'check-detail', id: `${id}-detail`, text: item.detail}),
+          h('div', {class: 'check-actions'}, targetAction(item.target),
+            h('details', {class: 'check-more'}, h('summary', {text: 'Details'}), h('p', {class: 'origin', text: item.why})))));
     };
     const checklist = h('ol', {class: 'checklist'}, checks.map(item => checklistItem(item)));
     reviewPanel.append(h('section', {class: 'ws-group', id: `a${number}-verify`},
@@ -2555,10 +2587,10 @@
           ? h('button', {type: 'button', class: 'solid-btn', onclick: () => tools.reveal('brief')}, icon('shield'), h('span', {text: 'Record a review'}))
           : h('button', {type: 'button', class: 'solid-btn', onclick: () => tools.reveal('brief')}, icon('bookmark'), h('span', {text: 'Save as brief to review'}))),
       h('p', {class: 'section-note', text: demo.library
-        ? 'Saving, quote matching and automated checks are not human approval. Approval applies only to this saved version.'
+        ? 'Automated checks are not human approval. Approval applies only to this saved version.'
         : 'Save this draft as a brief first; reviews attach to a saved version.'}),
-      h('h3', {class: 'ws-h', text: 'Checks before relying on this answer'}), progress, checklist, checklistMessage,
-      h('p', {class: 'section-note', text: `Exports do not include the review record. Compare an exported file with saved version ${demo.library?.version?.number ?? '—'} before claiming it was approved.`})));
+      h('h3', {class: 'ws-h', text: 'Before you approve'}), progress, checklist, checklistMessage,
+      demo.library ? h('p', {class: 'section-note', text: `Compare any exported copy with saved version ${demo.library.version.number} before calling it approved.`}) : null));
     updateProgress();
     selectWorkspace(businessPanel ? 'business' : 'notes');
 
@@ -2576,9 +2608,9 @@
       const key = `${table.key}|${issue.phrase}`;
       if (reviewIssues.has(key)) return;
       reviewIssues.add(key);
-      const item = {key: `table-count:${key}`, text: `${tableTitle(table)} (${table.paper_title}): ${issue.text}`,
-        why: 'The app counted the models listed in the complete table and compared that number with the number stated in the answer. They differ.',
-        target: {kind: 'table', table}};
+      const item = {key: `table-count:${key}`, title: 'Resolve the model count',
+        detail: `The answer says “${issue.phrase}”, but the table lists ${issue.distinct}. Confirm which is right before quoting.`,
+        why: `${tableTitle(table)} (${table.paper_title}): ${issue.text}`, target: {kind: 'table', table}};
       checks.push(item);
       checklist.append(checklistItem(item, 'review-issue'));
       updateProgress();
@@ -2773,8 +2805,8 @@
   function checklistCountText(number) {
     const boxes = [...document.querySelectorAll(`#turn-${number} .checklist .check-box`)];
     const done = boxes.filter(box => box.checked).length;
-    return boxes.length ? `Checklist: ${done} of ${boxes.length} checked. Only the decision below records approval.`
-      : 'Only the decision below records approval.';
+    return boxes.length ? `Checklist ${done} of ${boxes.length} done. Only a decision below records approval.`
+      : 'Only a decision below records approval.';
   }
 
   function answerTools(demo, number, answer, onChanged) {
@@ -3919,7 +3951,7 @@
     }, 'quiet', 'pencil');
     rename.disabled = !isLatest;
     panel.append(h('div', {class: 'brief-head'}, title, rename),
-      h('p', {class: 'muted small', text: `${demo.mode === 'fixture' ? 'Synthetic example, not live research' : 'Retained research snapshot'} · Reviews belong to this exact snapshot, including its evidence and presentation.`}), message);
+      h('p', {class: 'muted small', text: `${demo.mode === 'fixture' ? 'Synthetic example · ' : ''}Reviews apply to this exact saved version.`}), message);
 
     const tabs = h('div', {class: 'tabs', role: 'tablist', 'aria-label': 'Saved brief'});
     const panes = h('div', {class: 'panes'});
@@ -3972,8 +4004,8 @@
       const approvalBlocked = Boolean(gate) && gate.assessment?.verdict !== 'potentially_feasible';
       let decision = null; // no preselected decision: a reviewer must choose deliberately
       const decisions = h('div', {class: 'decisions', role: 'radiogroup', 'aria-label': 'Review decision'});
-      for (const [value, label, hint, iconName] of [['approve', `Approve version ${version.number}`, approvalBlocked ? 'Unavailable: the risk & compliance assessment is unresolved.' : 'Records human approval of this exact snapshot.', 'check'],
-        ['revise', 'Request changes', 'Notes are required.', 'pencil'], ['reject', `Reject version ${version.number}`, 'Marks the snapshot as not usable.', 'x']]) {
+      for (const [value, label, hint, iconName] of [['approve', `Approve version ${version.number}`, approvalBlocked ? 'Unavailable: the risk & compliance assessment is unresolved.' : 'Your approval of this exact version.', 'check'],
+        ['revise', 'Request changes', 'Notes required.', 'pencil'], ['reject', `Reject version ${version.number}`, 'Marks this version as not usable.', 'x']]) {
         decisions.append(h('label', {class: `decision ${value}`}, h('input', {type: 'radio', name: `${panel.id}-decision`, value, checked: value === decision, disabled: value === 'approve' && approvalBlocked,
           onchange: () => { decision = value; }}), icon(iconName), h('span', null, h('strong', {text: label}), h('small', {text: hint}))));
       }
@@ -3998,7 +4030,7 @@
             const latest = await api(`/api/briefs/${brief.id}?version=${version.id}`);
             return {applied: AsyncGuards.reviewRecorded(reviews, latest.library?.reviews, sent) ? true : null, latest};
           }, onReconciled: showReconciled});
-      }}, h('p', {class: 'muted small review-scope'}, h('strong', {text: `Reviewing version ${version.number}, the version on screen. `}),
+      }}, h('p', {class: 'muted small review-scope'}, h('strong', {text: `Reviewing version ${version.number} (on screen). `}),
           h('span', {class: 'review-checklist-count', 'data-number': String(number), text: checklistCountText(number)})),
         decisions,
         h('div', {class: 'field'}, h('label', {htmlFor: reviewer.id, text: 'Reviewer name'}), reviewer),

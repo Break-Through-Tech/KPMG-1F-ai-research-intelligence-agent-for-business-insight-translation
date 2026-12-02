@@ -476,55 +476,55 @@
   }
 
   /* What a person should check before relying on the answer. Each item has a stable `key` (its
-     checklist state is saved per version), a plain explanation of where it comes from (`why`) and,
-     where useful, the part of the answer to open (`target`). Human approval is not an item here:
-     it is recorded only by an explicit review decision, shown separately. */
+     checklist state is saved per version), a short `title`, a one-line instruction (`detail`), the
+     technical reason it exists (`why`, shown collapsed) and, where useful, the evidence to open
+     (`target`). Human approval is not an item: it is recorded only by an explicit review decision. */
   function verificationItems(demo, tables) {
     const result = demo.result;
     const items = [];
     if (!result) return items;
     if (result.summary?.support_check) {
-      items.push({key: 'quote-support',
-        text: 'Read each cited quote against its claim. The quotes were matched word for word, not checked for meaning.',
-        why: 'The app confirmed that every quoted passage appears word for word in its paper. It did not judge whether the passage supports the statement it is attached to.',
+      items.push({key: 'quote-support', title: 'Verify claims and citations',
+        detail: 'Confirm that the cited evidence supports each statement.',
+        why: 'Every quoted passage was found word for word in its paper. The app did not judge whether a passage supports the statement it is attached to.',
         target: {kind: 'sources'}});
     }
     if (result.summary?.quality_review) {
-      items.push({key: 'model-review',
-        text: 'The relevance and support review was done by a model, not an independent person.',
-        why: 'A model rated how relevant each source is and how well it supports the answer. Its verdicts are under Research notes, Claim support; no person has checked them.',
+      items.push({key: 'model-review', title: 'Inspect the AI review',
+        detail: "Review the AI's findings and outstanding concerns.",
+        why: 'A model, not a person, rated how relevant each source is and how well it supports the answer. Its verdicts are under Research notes, Claim support.',
         target: {kind: 'notes'}});
     }
     for (const table of tables) {
       if (!table.headerStatus.verified) {
-        items.push({key: `table-headings:${table.key}`,
-          text: `Check the column labels of ${table.table_id} (${table.paper_title}) against the paper.`,
-          why: 'The column labels of this table were read automatically from the paper and have not been confirmed, so a number could sit under the wrong heading.',
+        items.push({key: `table-headings:${table.key}`, title: 'Verify table accuracy',
+          detail: 'Confirm the numbers and column headings against the original paper.',
+          why: `The column labels of ${table.table_id} (${table.paper_title}) were read automatically and have not been confirmed, so a number could sit under the wrong heading.`,
           target: {kind: 'table', table}});
       }
       if (table.fidelity !== 'round_trip_ok') {
-        items.push({key: `table-cells:${table.key}`,
-          text: `${table.table_id}: structured cells did not match the cited text; rely on the paper.`,
-          why: 'When the app rebuilt this table from its cells, the result did not match the passage that was cited, so the cells may be misaligned.',
+        items.push({key: `table-cells:${table.key}`, title: 'Check table cells against the paper',
+          detail: "The rebuilt table did not match the cited text. Rely on the paper's own table.",
+          why: `When the app rebuilt ${table.table_id} from its cells, the result did not match the passage that was cited, so the cells may be misaligned.`,
           target: {kind: 'table', table}});
       }
     }
     if (demo.plain_language?.status === 'available' && demo.plain_language.claims?.length) {
-      items.push({key: 'plain-language',
-        text: 'Plain-language rewrites have not been reviewed for meaning and uncertainty.',
-        why: 'A model rewrote the findings in plain language. Switch the explanation style under the answer to compare each rewrite with the original wording.',
+      items.push({key: 'plain-language', title: 'Check the plain-language wording',
+        detail: 'Compare each rewrite with the original finding for meaning and certainty.',
+        why: 'A model rewrote the findings in plain language. Switch the explanation style in Display settings to compare each rewrite with the original wording.',
         target: null});
     }
     const checkpoint = result.regulatory_checkpoint;
     if (checkpoint && checkpoint.status !== 'assessed') {
-      items.push({key: 'regulatory',
-        text: 'Risk & compliance assessment did not finish; no regulatory conclusion exists.',
-        why: 'The risk and compliance step did not produce an assessment for this answer, so nothing here says whether the idea is permissible.',
+      items.push({key: 'regulatory', title: 'No risk & compliance conclusion',
+        detail: 'Do not treat this answer as saying the idea is permissible.',
+        why: 'The risk and compliance step did not produce an assessment for this answer, so no regulatory conclusion exists.',
         target: {kind: 'business'}});
     }
     if (result.business_insight?.implications?.length) {
-      items.push({key: 'business-assumptions',
-        text: 'Business implications are conditional interpretations; confirm the assumptions with the client context.',
+      items.push({key: 'business-assumptions', title: 'Confirm business assumptions',
+        detail: "Check each implication's assumptions against the client's situation.",
         why: 'Each business implication was drafted from the research and lists the assumptions it depends on. Those assumptions describe the client and have not been confirmed.',
         target: {kind: 'business'}});
     }

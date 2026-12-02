@@ -72,28 +72,62 @@ test('checklist items have stable, unique keys and plain explanations', () => {
     'plain-language', 'regulatory', 'business-assumptions']);
   assert.deepEqual(EM.verificationItems(demo, tables).map(item => item.key), keys, 'keys are deterministic');
   for (const item of items) {
-    assert.ok(item.why && item.why.length > 40, `${item.key} explains itself`);
+    // Short, actionable title; one-line instruction; technical reason kept for the collapsed details.
+    assert.ok(item.title && item.title.length <= 40, `${item.key} has a short title`);
+    assert.ok(item.detail && item.detail.length <= 100, `${item.key} has a one-line instruction`);
+    assert.ok(item.why && item.why.length > 40, `${item.key} keeps its technical reason`);
     // The audit found "Check origin" showing internal field paths such as summary.quality_review.reviewer = ...
-    assert.doesNotMatch(`${item.text} ${item.why}`, /[a-z_]+\.[a-z_]+|=|model_not_independent_human|exact_quote_membership|round-trip/);
+    assert.doesNotMatch(`${item.title} ${item.detail} ${item.why}`, /[a-z_]+\.[a-z_]+|=|model_not_independent_human|exact_quote_membership|round-trip/);
     assert.equal('origin' in item, false);
   }
+  assert.deepEqual(items.slice(0, 2).map(item => [item.title, item.target?.kind]),
+    [['Verify claims and citations', 'sources'], ['Inspect the AI review', 'notes']]);
+  assert.equal(items[2].title, 'Verify table accuracy');
   assert.deepEqual(items.find(item => item.key === 'table-cells:2401.00001#T1').target, {kind: 'table', table: tables[0]});
 });
 
 test('checklist completion is separate from approval', () => {
   const items = EM.verificationItems(demo, tables);
-  assert.ok(!items.some(item => /approv/i.test(item.text) || /review history/.test(item.key)), 'approval is not a checklist item');
+  assert.ok(!items.some(item => /approv/i.test(`${item.title} ${item.detail}`) || /review history/.test(item.key)), 'approval is not a checklist item');
   assert.deepEqual(EM.checklistProgress(items, demo.library.checks), {done: 1, total: items.length});
   assert.deepEqual(EM.checklistProgress(items, undefined), {done: 0, total: items.length});
   const all = Object.fromEntries(items.map(item => [item.key, {checked: true}]));
   assert.deepEqual(EM.checklistProgress(items, all), {done: items.length, total: items.length});
   // Every check ticked still leaves the recorded human review untouched.
   assert.deepEqual(demo.library.reviews, []);
-  assert.match(app, /Checking items is your working record; it does not approve this version\./);
+  assert.match(app, /Ticking items does not approve this version\./);
+  assert.match(app, /h\('summary', \{text: 'Details'\}\)/, 'technical detail is collapsed by default');
   assert.match(app, /\/api\/briefs\/\$\{library\.brief\.id\}\/checks/);
 });
 
 test('answer view states the recorded human review', () => {
   const footer = app.slice(app.indexOf("paneAnswer.append(h('footer', {class: 'answer-footer'}"));
   assert.match(footer.slice(0, 800), /class: `act-btn review-state state \$\{review\.tone\}`[\s\S]*?h\('span', \{text: review\.short\}\)/);
+});
+
+test('citation preview: short excerpt, capped height, scrollable body, header and buttons outside the scroll', () => {
+  const start = app.indexOf('  const PREVIEW_CHARS');
+  const end = app.indexOf('  function showQuote(');
+  const excerptOf = new Function(`${app.slice(start, end)}; return excerptOf;`)();
+  assert.deepEqual(excerptOf('short  passage\n text'), {text: 'short passage text', cut: false});
+  const long = excerptOf('word '.repeat(400));
+  assert.ok(long.cut && long.text.length <= 301 && long.text.endsWith('…'));
+  const css = fs.readFileSync(path.join(ui, 'design/merge-with-codex/consult.css'), 'utf8');
+  assert.match(css, /#citation-preview \{[^}]*max-height: min\(340px, calc\(100vh - 24px\)\)[^}]*overflow: hidden/);
+  assert.match(css, /#citation-preview:popover-open \{ display: flex; flex-direction: column; \}/);
+  assert.match(css, /\.quote-body \{[^}]*overflow-y: auto/);
+  assert.match(css, /\.quote-head \{[^}]*flex: none/);
+  assert.match(css, /\.quote-foot \{[^}]*flex: none/);
+  const show = app.slice(app.indexOf('  function showQuote('), app.indexOf("  quotePreview.addEventListener('pointerenter'"));
+  assert.ok(show.indexOf("class: 'quote-head'") < show.indexOf("class: 'quote-body'") && show.indexOf("class: 'quote-body'") < show.indexOf("class: 'quote-foot'"));
+  assert.match(show, /side = 'beside'/);
+  assert.match(show, /document\.documentElement\.clientWidth/);
+});
+
+test('answer view: one Export HTML button replaces the More actions menu', () => {
+  const footer = app.slice(app.indexOf('/* Reading footer.'), app.indexOf('/* ---- Workspace: Business insight'));
+  assert.match(footer, /Export HTML/);
+  assert.doesNotMatch(footer, /More actions|listenPanel|snapshotButton|explanationSwitch|Markdown/);
+  assert.match(app, /AnswerExport\.build\(demo, 'html'\)/);
+  assert.match(app, /current && importControl\('Import a new version JSON'[\s\S]{0,200}snapshotButton\(demo\)/, 'snapshot export stays in the brief Manage tab');
 });

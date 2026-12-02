@@ -490,8 +490,15 @@ body[data-mode="recorded"] .recent { margin-top: var(--s2); }
 .checklist .check-box:disabled { cursor: default; }
 .checklist label { cursor: pointer; }
 .checklist .check-box:disabled + div label { cursor: default; }
-.checklist .origin { margin-top: 2px; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.5; }
-.checklist .origin-fold .inline-link { font-size: var(--fs-sm); }
+.checklist .check-title { font-weight: 600; }
+.checklist .check-detail { margin-top: 2px; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.5; }
+.check-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s4); margin-top: var(--s1); font-size: var(--fs-sm); }
+.check-link { display: inline-flex; align-items: center; gap: 4px; }
+.check-link .icon { width: 13px; height: 13px; }
+.check-more > summary { color: var(--muted); font-size: var(--fs-xs); cursor: pointer; }
+.check-more[open] { flex-basis: 100%; }
+.checklist .origin { margin-top: 2px; color: var(--text-2); font-size: var(--fs-xs); line-height: 1.5; }
+.issues-more > summary { margin-top: var(--s1); color: var(--muted); font-size: var(--fs-xs); cursor: pointer; }
 .checklist-progress { margin-bottom: var(--s2); color: var(--text-2); font-size: var(--fs-sm); }
 .review-scope { margin-bottom: var(--s2); }
 .review-issue p:first-child { color: var(--warn); }
@@ -808,13 +815,17 @@ body[data-mode="recorded"] .recent { margin-top: var(--s2); }
 .review-form .field { padding-top: 0; }
 
 /* Citation preview */
-#citation-preview { position: fixed; inset: auto; margin: 0; width: min(400px, calc(100vw - 24px)); padding: var(--s4); border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-float); }
-.quote-head { display: flex; align-items: center; gap: var(--s2); }
+#citation-preview { position: fixed; inset: auto; margin: 0; width: min(420px, calc(100vw - 24px)); max-height: min(340px, calc(100vh - 24px)); padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-float); }
+#citation-preview:popover-open { display: flex; flex-direction: column; }
+.quote-head { display: flex; flex: none; align-items: center; gap: var(--s2); padding: var(--s3) var(--s3) var(--s2) var(--s4); }
 .quote-label { flex: 1; color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
-.quote-excerpts { display: grid; gap: var(--s2); margin: var(--s3) 0; }
-.quote-excerpts blockquote { margin: 0; padding-left: var(--s3); border-left: 2px solid var(--accent); font-size: var(--fs-lg); line-height: 1.55; }
-.quote-source { color: var(--muted); font-size: var(--fs-sm); }
-.quote-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s3); }
+.quote-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--s4) var(--s3); }
+.quote-excerpts { display: grid; gap: var(--s2); }
+.quote-excerpts blockquote { margin: 0; padding-left: var(--s3); border-left: 2px solid var(--accent); font-size: var(--fs-md); line-height: 1.55; overflow-wrap: anywhere; }
+.quote-more { margin-top: var(--s2); color: var(--muted); font-size: var(--fs-xs); }
+.quote-foot { flex: none; padding: var(--s2) var(--s4) var(--s3); border-top: 1px solid var(--border); }
+.quote-source { color: var(--muted); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quote-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); margin-top: var(--s2); }
 
 /* Preferences dialog and toast */
 .popover-panel { width: min(420px, calc(100vw - 32px)); padding: var(--s5); border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-float); }

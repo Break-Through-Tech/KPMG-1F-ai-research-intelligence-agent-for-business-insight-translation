@@ -110,6 +110,7 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 html, body { overflow: clip; } /* only .scroll and drawers scroll; clip (unlike hidden) also blocks scrollIntoView from moving the page */
+body { position: relative; } /* contain absolute .sr-only text, which otherwise escapes the clip and makes the page scrollable */
 body { display: flex; height: 100vh; margin: 0; overflow: clip; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: var(--fs-ui); line-height: 1.5; -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01"; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }

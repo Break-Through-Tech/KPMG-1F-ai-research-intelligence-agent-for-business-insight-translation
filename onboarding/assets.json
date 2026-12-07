@@ -131,7 +131,7 @@
   },
   "frontend": {
     "ui-consult/design/merge-with-codex/app.js": "1e6622a19d3cd674a65b0cf305cc0f8383efd6aec06838c437507ecc77a499cb",
-    "ui-consult/design/merge-with-codex/consult.css": "22ae868b03171ca0a69fbede8b7045790016fb9c992580947a8bc22d21530f08",
+    "ui-consult/design/merge-with-codex/consult.css": "97eab99a9e14f16873042d626fcc3b2be07a6880aa0300416968a7862c1e3e42",
     "ui-consult/design/merge-with-codex/index.html": "9a801b5aef206557b54b33b2db0b047aeea32c4d5bdb35069cfe7eb4a618a400",
     "ui-consult/design/merge-with-codex/mock-api.js": "dd6d469be53c6b59eca017dd1d841849cba32c609d49fc529999755a50df40c7",
     "ui-consult/design/merge-with-codex/serve.py": "102f32391cc5dcf9cf2716d4cadca0ef20fffeabab680206d7cff2ce800ac94c",

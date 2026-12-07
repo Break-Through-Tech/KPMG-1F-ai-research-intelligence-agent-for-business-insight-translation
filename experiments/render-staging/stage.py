@@ -63,7 +63,7 @@ def snapshot(args):
         hashes[dest] = sources[dest]
 
     candidate = args.ui / 'ui-consult/design/merge-with-codex'
-    expected = {'app.js': '1e6622a19d3cd674', 'consult.css': '22ae868b03171ca0',
+    expected = {'app.js': '1e6622a19d3cd674', 'consult.css': '97eab99a9e14f168',
                 'index.html': '9a801b5aef206557', 'mock-api.js': 'dd6d469be53c6b59',
                 'serve.py': '102f32391cc5dcf9'}
     for name, prefix in expected.items():

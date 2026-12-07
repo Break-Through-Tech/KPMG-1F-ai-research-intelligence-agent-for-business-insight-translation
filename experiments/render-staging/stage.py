@@ -10,7 +10,7 @@ from engine_runtime import RUNTIME_FILES
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-UI_FILES = 'index.html app.js async-guards.js chart-select.js chart-svg.js consult.css evidence.js prefs.js kpmg-logo-white.png'
+UI_FILES = 'index.html app.js async-guards.js chart-select.js chart-svg.js chart-echarts.js consult.css evidence.js prefs.js kpmg-logo-white.png'
 SHARED = 'answer-export.js math.js read-aloud.css read-aloud.mjs research-speech.js source-reader.js'
 BUNDLE = ('manifest.json', 'parents.jsonl', 'views.json', 'vectors.npy')
 MODEL_SUFFIXES = {'.json', '.safetensors', '.txt', '.model'}
@@ -63,8 +63,8 @@ def snapshot(args):
         hashes[dest] = sources[dest]
 
     candidate = args.ui / 'ui-consult/design/merge-with-codex'
-    expected = {'app.js': '3317dc3ab557f8a7', 'consult.css': 'c92518cbfa595e29',
-                'index.html': '1e3758012393218d', 'mock-api.js': 'dd6d469be53c6b59',
+    expected = {'app.js': '1e6622a19d3cd674', 'consult.css': '22ae868b03171ca0',
+                'index.html': '9a801b5aef206557', 'mock-api.js': 'dd6d469be53c6b59',
                 'serve.py': '102f32391cc5dcf9'}
     for name, prefix in expected.items():
         if not checksum(candidate / name).startswith(prefix):
@@ -106,6 +106,9 @@ def snapshot(args):
     for path in (vendor / 'katex.min.js', vendor / 'katex.min.css', vendor / 'LICENSE',
                  *sorted((vendor / 'fonts').glob('*.woff2'))):
         add(path, 'snapshot/assets/vendor/katex/' + path.relative_to(vendor).as_posix())
+    # Apache ECharts 6 (Apache-2.0) for the evidence charts, with its licence, served at /vendor/echarts/.
+    for name in ('echarts.min.js', 'ECHARTS-LICENSE.txt'):
+        add(args.ui / 'ui/vendor/echarts' / name, 'snapshot/assets/vendor/echarts/' + name)
     # Bundled interface fonts (SIL OFL 1.1) and their licence texts, served at /fonts/.
     fonts = args.ui / 'ui-consult/fonts'
     for path in sorted(fonts.glob('*.woff2')) + sorted(fonts.glob('LICENSE-*.txt')):

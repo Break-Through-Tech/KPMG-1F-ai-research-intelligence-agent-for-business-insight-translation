@@ -66,6 +66,12 @@
     panel.animate([{opacity: .78, transform: 'translateY(3px)'}, {opacity: 1, transform: 'none'}],
       {duration: 180, easing: 'cubic-bezier(.23, 1, .32, 1)'});
   }
+  // Sources, Evidence and Workspace settle in with a short fade and a small rise; Answer has the charts' own motion.
+  function enterPane(pane) {
+    if (!pane || narrow.matches || reduced.matches) return;
+    pane.animate([{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}],
+      {duration: 240, easing: 'cubic-bezier(.23, 1, .32, 1)'});
+  }
   function morph(change) {
     if (!document.startViewTransition || reduced.matches || document.hidden) return change();
     // A skipped or timed-out transition still applies the change; it only loses the animation.
@@ -78,7 +84,7 @@
   const industryInput = $('#industry'), suggestions = $('#suggestions'), jumpLatest = $('#jump-latest');
   const inspector = $('#inspector'), inspectorBody = $('#inspector-body'), inspectorHeading = $('#inspector-heading');
   const inspectorNote = $('#inspector-note'), quotePreview = $('#citation-preview'), toastNode = $('#toast');
-  const DEFAULT_NOTE = 'Inspect source quotes and the original paper. Citations are not proof of support.';
+  const DEFAULT_NOTE = 'A matching quote may still leave a claim unsupported.';
 
   let turnNumber = 0, returnFocus = null, previewTrigger = null, previewTimer, activeDemo = null, savedResult = null;
   let liveSynthesis = false, indexedMode = false, presentationEnabled = false, indexedContextId = null;
@@ -216,8 +222,18 @@
       button.setAttribute('aria-controls', $(`.brief-pane[data-pane="${button.dataset.tab}"]`, turn).id);
       button.tabIndex = selected ? 0 : -1;
     }
-    moveIndicator(pointerMotion() && previous !== undefined && previous !== name);
+    const pointerSwitch = previous !== undefined && previous !== name && pointerMotion();
+    moveIndicator(pointerSwitch);
     if (scroll) scroller.scrollTop = previous === name ? scroller.scrollTop : (turn.scrollMemory[name] || 0);
+    // Returning to Answer by pointer replays the charts' own entry motion (bars rise to their values) for charts in view.
+    if (pointerSwitch && name !== 'answer') enterPane($(`.brief-pane[data-pane="${name}"]`, turn));
+    if (pointerSwitch && name === 'answer') {
+      const view = scroller.getBoundingClientRect();
+      turn.querySelectorAll('.pane-answer .ec-figure').forEach(fig => {
+        const r = fig.getBoundingClientRect();
+        if (r.bottom > view.top && r.top < view.bottom) fig.replay?.();
+      });
+    }
     if (focus) $(`.brief-pane[data-pane="${name}"] .pane-title`, turn)?.focus({preventScroll: true});
   }
   tabButtons.forEach(button => button.addEventListener('click', () => setTab(button.dataset.tab)));
@@ -526,25 +542,35 @@
     if (activeDemo?.demo) showEvidence(activeDemo.demo, activeDemo.number, activeDemo.selected || 0, event.currentTarget, activeDemo.claim);
     else { setInspector(true, event.currentTarget); inspectorHeading.focus(); }
   });
-  function inspectorChrome(heading, kicker, note) {
-    inspectorHeading.textContent = heading; $('#inspector-kicker').textContent = kicker; inspectorNote.textContent = note;
+  function inspectorChrome(heading, note = DEFAULT_NOTE) {
+    inspectorHeading.textContent = heading;
+    inspectorNote.textContent = note;
   }
   function resetEvidence(message) {
     ResearchSpeech.stopAll(); closePreview();
-    inspectorChrome('Source context', 'Evidence', DEFAULT_NOTE);
+    inspectorChrome('Source context');
     activeDemo = null;
     const focusWasInContent = inspectorBody.contains(document.activeElement);
     inspectorBody.replaceChildren(h('p', {class: 'empty', text: message}));
     if (focusWasInContent) inspectorHeading.focus();
   }
+  // The source settles in (short fade and rise) and the exact cell or quote it points to gets one brief ring.
+  function settleSource(view) {
+    if (reduced.matches || narrow.matches) return;
+    view.animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 220, easing: 'cubic-bezier(.23, 1, .32, 1)'});
+    const target = view.querySelector('td.hit') || view.querySelector('blockquote');
+    target?.animate([{outline: '2px solid rgb(30 73 226 / .55)', outlineOffset: '1px'}, {outline: '2px solid rgb(30 73 226 / 0)', outlineOffset: '5px'}],
+      {duration: 900, delay: 180, easing: 'cubic-bezier(.23, 1, .32, 1)'});
+  }
   function showEvidence(demo, number, selected = 0, trigger = null, claim = null, highlightId = null) {
     closePreview();
-    inspectorChrome('Source context', isReal(demo) ? `Answer ${number} · Real-paper evidence` : `Example ${number} · ${STATES[demo.scenario][0]}`,
-      savedResult && !liveSynthesis ? 'Source passages from the paper. Open the original section or cited PDF page.' : DEFAULT_NOTE);
+    inspectorChrome('Source context');
     const focusWasInContent = inspectorBody.contains(document.activeElement);
     activeDemo = {demo, number, selected, claim};
     const evidence = demo.result?.evidence ?? [];
     const choices = h('div', {class: 'source-tabs', role: 'group', 'aria-label': 'Source passages'});
+    const passagePicker = h('details', {class: 'source-picker fold'},
+      h('summary', {text: 'Browse passages'}), choices);
     const passageView = h('article', {class: 'passage'});
     function selectPassage(index) {
       ResearchSpeech.stopAll();
@@ -554,15 +580,15 @@
       // Existing evidence renderer: metadata, cited claim, exact quote, structured source and table navigation.
       renderSourcePassage(passageView, passage, {claim, isFixture: !isReal(demo), onReturn: () => setInspector(false)});
       inspectorHeading.textContent = `Source ${index + 1} of ${evidence.length}`;
-      passageView.prepend(evidenceChecks(passage, claim, highlightId));
+      passageView.prepend(evidenceChecks(passage, claim));
+      settleSource(passageView);
       if (passage.representation === 'linearized_table' && Array.isArray(passage.table_cells) && Array.isArray(passage.table_headers)) {
         const row = {table_row: passage.table_row, row_label: passage.row_label,
           cells: passage.table_cells.map(cell => ({...cell, parsed: EvidenceModel.parseNumber(cell.text)}))};
         const grid = rowGrid({headers: passage.table_headers}, row, highlightId);
         const anchor = passageView.querySelector('h4');
         const label = h('h4', {text: 'Table row as extracted'});
-        const status = h('p', {class: 'meta', text: `${EvidenceModel.headerStatus(passage).label} ${highlightId ? `Selected cell: ${highlightId}.` : ''}`});
-        if (anchor) anchor.before(label, grid, status); else passageView.append(label, grid, status);
+        if (anchor) anchor.before(label, grid); else passageView.append(label, grid);
       }
       tidySource(passageView, passage);
       ResearchSpeech.attach(passageView, {id: `source:${number}:${passage.chunk_id}`,
@@ -579,21 +605,22 @@
         h('b', {text: String(index + 1)}), h('span', {text: location})));
     });
     if (evidence.length) {
-      inspectorBody.replaceChildren(choices, passageView);
+      inspectorBody.replaceChildren(passagePicker, passageView);
       selectPassage(Math.min(selected, evidence.length - 1));
     } else {
       inspectorBody.replaceChildren(h('p', {class: 'empty', text: demo.result ? 'No evidence to inspect. This is not a provider failure.' : 'No draft or passages. This provider failure is simulated.'}));
     }
     inspectorBody.scrollTop = 0;
     setInspector(true, trigger);
-    const activeChoice = $('.source-tab[aria-pressed="true"]', choices);
-    if (activeChoice) {
+    passagePicker.addEventListener('toggle', () => {
+      const activeChoice = $('.source-tab[aria-pressed="true"]', choices);
+      if (!passagePicker.open || !activeChoice) return;
       const strip = choices.getBoundingClientRect();
       const item = activeChoice.getBoundingClientRect();
       if (item.left < strip.left || item.right > strip.right) {
         choices.scrollLeft += item.left - strip.left - (strip.width - item.width) / 2;
       }
-    }
+    });
     if (trigger || focusWasInContent) inspectorHeading.focus({preventScroll: true});
   }
 
@@ -944,7 +971,7 @@
       ...table.rows.map(row => row.cells.map(cell => clean(cell.text)).join('\t'))];
     lines.push('', `Source: ${table.paper_title} (${table.arxiv_id}), ${table.table_id}`, `Caption: ${clean(table.caption)}`,
       `Link: ${table.html_url || 'not supplied'}`,
-      table.completeness === 'complete_from_index' ? `All ${table.rows.length} rows from the indexed table.` : `${table.rows.length} rows retrieved for this answer; the paper's table may contain more rows.`,
+      table.completeness === 'complete_from_index' ? `All ${table.rows.length} rows from the indexed table.` : `${table.rows.length} rows retrieved for this answer; the paper’s table may contain more rows.`,
       table.headerStatus.label, 'Values exactly as extracted from the paper HTML; nothing computed.');
     return lines.join('\n');
   }
@@ -956,7 +983,7 @@
     }
     // A row loaded from the index but not retrieved for this answer: show it with its table context.
     closePreview();
-    inspectorChrome('Table row', `${tableTitle(table)} · ${ctx.preview ? 'from the research index' : 'loaded from the index'}`,
+    inspectorChrome('Table row',
       ctx.preview ? 'This row comes from the verified table in the research index. The research explanation has not cited it yet.'
         : 'This row was loaded from the research index to complete the table. It is not part of the evidence this answer retrieved or cited.');
     activeDemo = {demo, number, selected: 0, claim: null};
@@ -967,7 +994,7 @@
       h('dl', {class: 'source-metadata'}, h('dt', {text: 'Row'}), h('dd', {text: `${row.table_row} of ${table.rows.length}`}),
         h('dt', {text: 'Cell source ID'}), h('dd', {class: 'mono', text: cell?.source_id || 'Not supplied'}),
         h('dt', {text: 'Passage ID'}), h('dd', {class: 'mono', text: row.chunk_id})),
-      table.html_url && h('a', {class: 'source-link', href: table.html_url, target: '_blank', rel: 'noopener noreferrer', text: "Open the paper's table"}),
+      table.html_url && h('a', {class: 'source-link', href: table.html_url, target: '_blank', rel: 'noopener noreferrer', text: "Open the paper’s table"}),
       h('p', {class: 'meta', text: table.headerStatus.label}));
     inspectorBody.replaceChildren(view);
     inspectorBody.scrollTop = 0;
@@ -978,7 +1005,9 @@
     const grid = h('table', {class: 'row-grid'},
       h('thead', null, h('tr', null, table.headers.map(header => texText(h('th', {scope: 'col'}), header.text)))),
       h('tbody', null, h('tr', null, row.cells.map(cell => {
-        const td = h('td', {class: `${cell.parsed ? 'num' : ''}${cell.source_id && cell.source_id === highlightId ? ' hit' : ''}`});
+        const selected = Boolean(cell.source_id && cell.source_id === highlightId);
+        const td = h('td', {class: `${cell.parsed ? 'num' : ''}${selected ? ' hit' : ''}`,
+          'aria-label': selected ? `Selected cell: ${cell.text || 'empty in source'}` : null});
         if (cell.text) texText(td, cell.text); else td.append(h('span', {class: 'empty-cell', text: 'empty in source'}));
         return td;
       }))));
@@ -999,7 +1028,8 @@
       countIssue = ctx.preview ? null : ChartSelect.countCheck(ctx.demo.result, table);
       if (countIssue && ctx.onReviewIssue) ctx.onReviewIssue(table, countIssue);
     }
-    const anyChart = () => views.some(view => view.eligible);
+    // Charts live beside their findings in the answer; source tables stay tables.
+    const anyChart = () => !ctx.tableOnly && views.some(view => view.eligible);
     const tiles = h('div', {class: 'kpi-strip', role: 'group', 'aria-label': `Cited figures from ${tableTitle(table)}`});
     const view = h('div', {class: 'ev-view'});
     const flags = h('ul', {class: 'ev-flags'});
@@ -1028,9 +1058,9 @@
       flags.replaceChildren(
         table.completeness === 'complete_from_index'
           ? statusRow('check', 'ok', `Full table shown (${table.rows.length} rows). ${table.retrievedCount} ${table.retrievedCount === 1 ? 'row was' : 'rows were'} used ${forWhat}.`)
-          : statusRow('alert', 'warn', `Only the ${table.retrievedCount} row${table.retrievedCount === 1 ? '' : 's'} used ${forWhat} ${table.retrievedCount === 1 ? 'is' : 'are'} shown; the paper's table may have more.`),
+          : statusRow('alert', 'warn', `Only the ${table.retrievedCount} row${table.retrievedCount === 1 ? '' : 's'} used ${forWhat} ${table.retrievedCount === 1 ? 'is' : 'are'} shown; the paper’s table may have more.`),
         statusRow(table.headerStatus.verified ? 'check' : 'alert', table.headerStatus.verified ? 'ok' : 'warn',
-          table.headerStatus.verified ? 'Column headings checked by a person.' : 'Column headings were read automatically; check them against the paper.'),
+          table.headerStatus.verified ? 'Column headings checked by a person.' : 'Check inferred column headings against the paper.'),
         table.fidelity === 'round_trip_ok'
           ? statusRow('check', 'ok', 'All values match the paper exactly.')
           : statusRow('alert', 'bad', 'The values could not be matched to the paper, so only the source text is shown.'));
@@ -1063,7 +1093,7 @@
       else { view.classList.remove('swap'); swap(); void view.offsetWidth; view.classList.add('swap'); }
     }
     function syncChartTab() {
-      const eligible = views.filter(view => view.eligible);
+      const eligible = ctx.tableOnly ? [] : views.filter(view => view.eligible);
       const tableButton = h('button', {type: 'button', role: 'tab', class: 'seg-btn', onclick: () => setMode('table')}, icon('table'), h('span', {text: 'Table'}));
       tableButton.dataset.view = 'table';
       const chartButton = h('button', {type: 'button', role: 'tab', class: 'seg-btn', onclick: () => setMode('chart')},
@@ -1157,8 +1187,9 @@
       void legend; // the row-mark legend lives in Table details
       const tableRegion = ctx.compact || ctx.preview
         ? {class: 'table-scroll', tabIndex: 0, role: 'region', 'aria-label': `${tableTitle(table)}, scrollable`}
-        : {class: 'table-scroll evidence-data-table'};
-      return h('div', null,
+        : {class: 'table-scroll evidence-data-table', tabIndex: 0, role: 'region', 'aria-label': tableTitle(table)};
+      return h('div', {class: ctx.compact || ctx.preview ? '' : 'evidence-table-frame'},
+        ctx.compact || ctx.preview ? null : h('p', {class: 'table-overflow-note', text: 'Scroll for more columns'}),
         h('div', tableRegion,
           h('table', {class: 'ev-table'}, h('caption', {class: 'sr-only', text: `${tableTitle(table)}: ${captionBody(table)}`}), h('thead', null, head), body)));
     }
@@ -1427,7 +1458,7 @@
         const panel = plan.panels[index];
         setTitle(ChartSelect.businessQuestion('slope', table, {metric: panel.header, from: a, to: b}),
           `${name}: ${panel.header} by ${(table.headers[0]?.text || 'row').toLowerCase()}, ${a} → ${b}`, [panel.header]);
-        unit.textContent = `Each line joins a row's two printed values.${labelsNote}`;
+        unit.textContent = `Each line joins a row’s two printed values.${labelsNote}`;
         mount({kind: 'slope', panel});
       };
       legend.replaceChildren(h('span', {class: 'key'}, h('span', {class: 'swatch a', 'aria-hidden': 'true'}), h('span', {text: a})),
@@ -1579,17 +1610,17 @@
   }
 
   /* What the reader can rely on for this source, in plain words, from the answer's own records. */
-  function evidenceChecks(passage, claim, highlightId) {
+  function evidenceChecks(passage, claim) {
     const items = [];
     const quotes = (claim?.support || []).filter(support => support.chunk_id === passage.chunk_id);
     if (quotes.length) items.push(['check', 'ok', 'The highlighted quote was found word-for-word in this source.']);
     else if (claim) items.push(['info', '', 'This source is cited for the statement; read the passage to judge the support.']);
     if (passage.representation === 'linearized_table') {
       items.push(EvidenceModel.roundTripOk(passage) ? ['check', 'ok', 'This table row matches the paper exactly.'] : ['alert', 'bad', 'This table row could not be matched to the paper text.']);
-      items.push(passage.header_review === 'verified' ? ['check', 'ok', 'Column headings were checked by a person.'] : ['alert', 'warn', 'Column headings were read automatically; compare them with the paper.']);
-      if (highlightId) items.push(['info', '', 'The selected value is highlighted in the row below.']);
+      const headings = EvidenceModel.headerStatus(passage);
+      items.push([headings.verified ? 'check' : 'alert', headings.verified ? 'ok' : 'warn', headings.label]);
     }
-    items.push(['info', '', passage.source === 'pdf' ? 'Text taken from the paper\u2019s PDF; exact PDF highlighting is not available.' : 'Text taken from the paper\u2019s web (HTML) version.']);
+    if (passage.source === 'pdf') items.push(['info', '', 'Exact highlighting is unavailable in the original PDF.']);
     return h('ul', {class: 'evidence-checks', 'aria-label': 'What was checked for this source'},
       items.map(([iconName, tone, text]) => h('li', {class: `ev-flag ${tone}`}, icon(iconName), h('span', {text}))));
   }
@@ -1670,11 +1701,12 @@
     for (let i = 0; i < items.length; i += 2) out.push(items.slice(i, i + 2));
     return out;
   }
-  // Selective emphasis: bold quantities exactly as written (percentages, ranges, signed points), nothing else.
+  // Quantities exactly as written (percentages, ranges, signed points) get even-width digits and a quiet medium
+  // weight. Bold on every number made nothing stand out.
   const QUANTITY = /[+−-]?\d+(?:[.,]\d+)?(?:\s?[–-]\s?\d+(?:[.,]\d+)?)?(?:\s?(?:%|percentage points|points|pp|×|x\b)|-point\b|-percentage-point\b)/g;
   function emphasizeQuantities(node) {
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, {acceptNode: text =>
-      text.parentElement.closest('.katex, .citation, strong') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+      text.parentElement.closest('.katex, .citation, strong, .qty') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
     const texts = [];
     while (walker.nextNode()) texts.push(walker.currentNode);
     for (const text of texts) {
@@ -1685,7 +1717,7 @@
       const frag = document.createDocumentFragment();
       let last = 0;
       for (const match of value.matchAll(QUANTITY)) {
-        frag.append(value.slice(last, match.index), h('strong', {text: match[0]}));
+        frag.append(value.slice(last, match.index), h('span', {class: 'qty', text: match[0]}));
         last = match.index + match[0].length;
       }
       frag.append(value.slice(last));
@@ -2130,6 +2162,7 @@
     ctx.autoChart = (table, plan) => EM.chartIntent(askedQuery) && summary.status === 'ok' && plan.eligible
       && table.completeness === 'complete_from_index' && table.rows.some(row => row.citedBy.length);
     ctx.takeaway = table => EM.takeawayFor(table, result);
+    ctx.tableOnly = Boolean(window.EvidenceCharts && window.echarts);
     const tables = EM.buildTables(result);
     const studies = EM.studies(result);
     const checks = EM.verificationItems(demo, tables);
@@ -2226,6 +2259,20 @@
       }
     }
     paneAnswer.append(prose, asides);
+    if (!abstained && ctx.tableOnly) {
+      const indexSha = result.provenance?.index?.indexed_records_sha256;
+      answer.chartDecisions = [];
+      answer.chartsReady = EvidenceCharts.attach({h, EM, claimNodes, tables,
+        complete: table => fetchFullTable(table, indexSha).then(outcome => {
+          if (!outcome.ok) return table;
+          const merged = EM.mergeComplete(table, outcome.full, indexSha);
+          return merged.ok ? merged.table : table;
+        }),
+        onOpen: (table, row, cell, trigger) => openRowSource(ctx, table, row, cell, trigger),
+        onShowTable: table => { setTab('evidence', {scroll: true}); requestAnimationFrame(() => document.querySelector(tableAnchor(table))?.scrollIntoView({block: 'start'})); },
+        onDecision: (table, decision) => answer.chartDecisions.push({table: table.table_id, paper: table.arxiv_id, kind: decision.kind, reason: decision.reason || decision.why || ''}),
+      });
+    }
 
     // Plain-language view (findings only).
     const plainFallback = h('p', {class: 'aside-line info', hidden: true});
@@ -2300,7 +2347,10 @@
       notes.coverage = notes.coverage.filter(text => String(text).trim() !== coverageNote);
       if (held.length) {
         const reasons = [...new Set(held.flatMap(item => item.reasons || []))];
-        notes.coverage.push(`${plural(held.length, 'drafted statement')} ${held.length === 1 ? 'was' : 'were'} withheld by the verification gates${reasons.length ? ` (${reasons.join('; ')})` : ''}.`);
+        notes.coverage.push({
+          text: `Verification withheld ${plural(held.length, 'draft statement')}.`,
+          reasons
+        });
       }
       for (const text of summary.evidence_notes || []) notes.other.push(text);
     }
@@ -2504,22 +2554,41 @@
       h('summary', null, h('span', {class: 'check-label', text: title}),
         h('span', {class: `check-status ${tone}`, text: status})),
       h('p', {text: explanation}));
-    const group = (title, items) => items.length ? h('section', {class: 'ws-group'}, h('h3', {class: 'ws-h', text: title}),
-      h('ul', {class: 'notes-list'}, items.map(item => typeof item === 'string' ? h('li', {math: item}) : item.chunk_ids ? cited('li', item, demo, number)
-        : h('li', null, item.label ? h('span', {class: 'li-label', text: `${item.label}. `}) : null, h('span', {math: item.text}))))) : null;
-    notesPanel.append(...[discrepancyBox,
+    function group(title, items, folded = false) {
+      if (!items.length) return null;
+      const list = h('ul', {class: 'notes-list'}, items.map(item => typeof item === 'string' ? h('li', {math: item}) : item.chunk_ids ? cited('li', item, demo, number)
+        : h('li', null, item.label ? h('span', {class: folded ? 'sr-only' : 'li-label', text: `${item.label}. `}) : null,
+          h('span', {math: item.text}), item.reasons?.length
+            ? h('details', {class: 'fold verification-reasons'}, h('summary', {text: 'Verification details'}),
+              h('ul', null, item.reasons.map(reason => h('li', {text: reason})))) : null)));
+      return folded
+        ? h('details', {class: 'fold notes-disclosure'}, h('summary', {text: `${title} (${items.length})`}), list)
+        : h('section', {class: 'ws-group'}, h('h3', {class: 'ws-h', text: title}), list);
+    }
+    const businessNotes = [
+      group('Business risks', notes.business.filter(item => item.label === 'Risk'), true),
+      group('Limits of the business insight', notes.business.filter(item => item.label === 'Limit'), true),
+    ].filter(Boolean);
+    const notesPriority = [
+      group('Answer gaps', notes.coverage),
+      group('Evidence limits', notes.limits),
+      group('Other notes', notes.other),
+    ].filter(Boolean);
+    const notesMore = h('div', {class: 'notes-more'}, ...businessNotes);
+    const verification = h('section', {class: 'notes-verification'},
+      h('header', {class: 'notes-verification-head'},
+        h('h3', {class: 'ws-h', text: 'Verification'}),
+        h('button', {type: 'button', class: 'inline-link', onclick: () => selectWorkspace('review', true), text: 'Review checks'})),
       h('div', {class: 'check-list'},
         check('Quotations', quoteChecked ? 'Quotes matched' : 'Not recorded',
           quoteChecked ? 'Every quote attached to a statement was found word-for-word in its source paper. This does not show that the quote supports the statement.' : 'This saved result does not record a quote check.'),
         check('Claim support', result.provenance?.agentic || summary.quality_review ? 'Model reviewed' : quoteChecked ? 'Meaning not checked' : 'Not recorded', support),
         check('Completeness', abstained ? 'No answer' : partial ? 'Partial' : summary.answer_scope === 'full' ? 'Marked complete' : 'Not assessed',
           completeness, partial || abstained ? 'warn' : ''),
-        check('Human approval', review.short, review.long, review.tone)),
-      group('What the answer does not cover', notes.coverage),
-      group('Limitations of the evidence', notes.limits),
-      group(insight ? `Risks and limits of the ${insight.industry} insight` : 'Business risks', notes.business),
-      group('Other notes', notes.other),
-      h('button', {type: 'button', class: 'quiet-btn ws-jump', onclick: () => selectWorkspace('review', true)}, icon('shield'), h('span', {text: 'Review checks'}))].filter(Boolean));
+        check('Human approval', review.short, review.long, review.tone)));
+    notesPanel.append(discrepancyBox, h('div', {class: 'notes-overview'},
+      notesPriority.length ? h('div', {class: 'notes-priority'}, ...notesPriority) : null,
+      verification), notesMore);
     // Review: the saved brief's actual status and what a person needs to check.
     const reviewPanel = wsSection('review', 'Review');
     /* The checklist is the reviewer's working record for this saved version, stored per version on the
@@ -2532,7 +2601,7 @@
       const {done, total} = EM.checklistProgress(checks, library?.checks);
       progress.textContent = !total ? 'Nothing specific to check for this answer.'
         : !library ? 'Save this answer as a brief to keep a checklist.'
-          : `${done} of ${total} done${checklistEditable ? '' : ` · read only, version ${library.version.number} is not the latest`} · Ticking items does not approve this version.`;
+          : `${done} of ${total} complete${checklistEditable ? '' : ` · read only, version ${library.version.number} is not the latest`}.`;
       document.querySelectorAll(`.review-checklist-count[data-number="${number}"]`).forEach(node => { node.textContent = checklistCountText(number); });
     };
     const syncBoxes = () => checklist.querySelectorAll('.check-box').forEach(box => { box.checked = library?.checks?.[box.dataset.key]?.checked === true; });
@@ -2565,7 +2634,7 @@
         notes: ['View research notes', () => openWorkspace('notes')],
         business: ['View business insight', () => openWorkspace('business')],
         table: [`Inspect ${target.table ? tableTitle(target.table) : 'table'}`, () => openTo(tableAnchor(target.table))]}[target.kind] || [];
-      return label ? h('button', {type: 'button', class: 'inline-link check-link', onclick: go}, h('span', {text: label}), icon('arrow')) : null;
+      return label ? h('button', {type: 'button', class: 'inline-link check-link', onclick: go}, label) : null;
     };
     let checkIndex = 0;
     const checklistItem = (item, className = '') => {
@@ -2581,16 +2650,18 @@
             h('details', {class: 'check-more'}, h('summary', {text: 'Details'}), h('p', {class: 'origin', text: item.why})))));
     };
     const checklist = h('ol', {class: 'checklist'}, checks.map(item => checklistItem(item)));
-    reviewPanel.append(h('section', {class: 'ws-group', id: `a${number}-verify`},
-      h('div', {class: 'review-status'}, h('span', {class: `state ${reviewTone(demo)}`}, icon('shield'), h('span', {text: reviewText(demo)})),
+    reviewPanel.append(h('section', {class: 'ws-group review-layout', id: `a${number}-verify`},
+      h('div', {class: 'review-status'},
+        h('div', {class: 'review-status-copy'},
+          h('p', {class: `state ${reviewTone(demo)}`}, icon('shield'), h('span', {text: reviewText(demo)})),
+          h('p', {class: 'section-note', text: library
+            ? `Only a recorded review can approve saved version ${library.version.number}. Compare exports with that version.`
+            : 'Save this draft as a brief to record a review.'})),
         demo.library
           ? h('button', {type: 'button', class: 'solid-btn', onclick: () => tools.reveal('brief')}, icon('shield'), h('span', {text: 'Record a review'}))
           : h('button', {type: 'button', class: 'solid-btn', onclick: () => tools.reveal('brief')}, icon('bookmark'), h('span', {text: 'Save as brief to review'}))),
-      h('p', {class: 'section-note', text: demo.library
-        ? 'Automated checks are not human approval. Approval applies only to this saved version.'
-        : 'Save this draft as a brief first; reviews attach to a saved version.'}),
-      h('h3', {class: 'ws-h', text: 'Before you approve'}), progress, checklist, checklistMessage,
-      demo.library ? h('p', {class: 'section-note', text: `Compare any exported copy with saved version ${demo.library.version.number} before calling it approved.`}) : null));
+      h('header', {class: 'review-checklist-head'}, h('h3', {class: 'ws-h', text: 'Review checklist'}), progress),
+      checklist, checklistMessage));
     updateProgress();
     selectWorkspace(businessPanel ? 'business' : 'notes');
 
@@ -2634,11 +2705,12 @@
       const where = isTableRow
         ? [(passage.caption || '').split(/[:.]/)[0].trim() || 'Table', passage.row_label].filter(Boolean).join(' · ')
         : sourceLocation(passage);
-      const detail = (isTableRow ? settingOf(passage) : null) || kindOf(passage);
+      const setting = isTableRow ? settingOf(passage) : null;
+      const detail = setting || kindOf(passage);
       const open = h('button', {type: 'button', class: 'source-row', 'aria-label': `Open source ${index + 1}, ${citationSourceContext(passage)}`,
         onclick: () => showEvidence(demo, number, index, open)},
         h('span', {class: 'cite-num', text: String(index + 1)}),
-        h('span', {class: 'row-where'}, texText(h('span', {class: 'row-loc'}), where), h('span', {class: 'row-kind', text: detail})),
+        h('span', {class: 'row-where'}, texText(h('span', {class: 'row-loc'}), where), h('span', {class: setting ? 'row-kind is-setting' : 'row-kind', text: detail})),
         h('span', {class: `row-use ${count ? 'is-cited' : ''}`, text: count ? `Cited by ${plural(count, 'statement')}` : 'Retrieved, not cited'}));
       open.dataset.passage = index;
       return h('li', null, open);
@@ -2655,7 +2727,7 @@
           h('p', {class: 'paper-meta'}, study.arxiv_id ? h('span', {class: 'paper-id', text: `arXiv ${study.arxiv_id}`}) : null,
             link ? h('a', {href: link, target: '_blank', rel: 'noopener noreferrer'}, h('span', {text: 'Open paper'}), icon('external')) : null)),
         citedRows.length ? h('ol', {class: 'source-rows'}, citedRows.map(sourceRow)) : null,
-        otherRows.length ? h('details', {class: 'fold other-sources'}, h('summary', {text: `Other retrieved passages (${otherRows.length})`}),
+        otherRows.length ? h('details', {class: 'fold other-sources'}, h('summary', {text: `Other passages (${otherRows.length})`}),
           h('ol', {class: 'source-rows'}, otherRows.map(sourceRow))) : null));
     }
 
@@ -2735,7 +2807,7 @@
     if (result.provenance?.agentic) trust.push('each claim re-checked in code, then judged by a separate verification agent (model judgment)');
     if (trust.length) ctx.technical.push(`${trust.join('; ').replace(/^./, c => c.toUpperCase())}. Claim support has not been independently verified by a person.`);
     ctx.technical.push(provenanceLabel(demo));
-    notesPanel.append(h('details', {class: 'fold diagnostics', id: `a${number}-diagnostics`},
+    notesMore.append(h('details', {class: 'fold diagnostics notes-more-metadata', id: `a${number}-diagnostics`},
       h('summary', {text: 'Run details'}),
       h('div', {class: 'diag-body'},
         h('ul', {class: 'bullets'}, ctx.technical.map(text => h('li', {text}))),
@@ -3294,7 +3366,7 @@
         }
         ctx.demo.result.provenance = {index: {indexed_records_sha256: body.index_sha256}};
         for (const {table} of chartable.slice(0, 2)) { section.append(renderEvidenceTable(table, ctx)); state.keys.add(table.key); }
-        status.textContent = preset ? `The orchestrator's chart tool found ${chartable.length === 1 ? 'a verified table' : 'verified tables'}, without an AI model call.`
+        status.textContent = preset ? `The orchestrator’s chart tool found ${chartable.length === 1 ? 'a verified table' : 'verified tables'}, without an AI model call.`
           : `Verified ${chartable.length === 1 ? 'table' : 'tables'} found in ${((performance.now() - started) / 1000).toFixed(1)} s, without an AI model call.`;
         explain.textContent = 'The research explanation is still being written. The chart shows the paper\'s values exactly and does not depend on it.';
         state.ready = true;
@@ -3326,7 +3398,7 @@
         state.explain.textContent = 'The research explanation found the evidence insufficient (see below). The verified table stays available for reference; no conclusion is drawn from it.';
         state.section.querySelectorAll('.ev-seg .seg-btn:first-child').forEach(button => button.click());
       } else {
-        state.explain.textContent = `Research explanation unavailable: ${outcome.message} The verified chart above comes straight from the paper's table and does not depend on the explanation.`;
+        state.explain.textContent = `Research explanation unavailable: ${outcome.message} The verified chart above comes straight from the paper’s table and does not depend on the explanation.`;
         state.explain.classList.add('bad');
       }
     });

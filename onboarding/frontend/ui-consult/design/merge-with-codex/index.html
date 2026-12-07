@@ -22,6 +22,8 @@
   <script src="/chart-select.js" defer></script>
   <script src="/async-guards.js" defer></script>
   <script src="/chart-svg.js" defer></script>
+  <script src="/vendor/echarts/echarts.min.js" defer></script>
+  <script src="/chart-echarts.js" defer></script>
   <script src="/app.js" defer></script>
   <title>Research Intelligence · 1F</title>
 </head>
@@ -110,7 +112,6 @@
           <header class="library-head">
             <div>
               <h1 id="library-heading">Library</h1>
-              <p class="lede">Saved research keeps its exact answer, sources and review history. Opening it never runs a model.</p>
             </div>
             <div id="library-import"></div>
           </header>
@@ -193,7 +194,7 @@
     <aside id="inspector" class="drawer" aria-labelledby="inspector-heading" inert>
       <div class="drawer-panel">
         <div class="drawer-head">
-          <div><p id="inspector-kicker" class="drawer-kicker">Evidence</p><h2 id="inspector-heading" tabindex="-1">Source context</h2></div>
+          <h2 id="inspector-heading" tabindex="-1">Source context</h2>
           <button id="inspector-close" class="icon-btn" type="button" aria-label="Close source context"><span data-icon="x"></span></button>
         </div>
         <div id="inspector-body" class="drawer-body"><p class="empty">Select a citation or a table cell to inspect its source here.</p></div>

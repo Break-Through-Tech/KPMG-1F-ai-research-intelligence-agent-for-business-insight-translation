@@ -142,14 +142,15 @@ function renderSourcePassage(target, passage, {claim = null, isFixture = false, 
     link.rel = 'noopener noreferrer';
   } else add('p', 'Original-source link not supplied.', 'meta');
   if (isFixture) add('p', 'Synthetic fixture evidence; not a verified paper.', 'meta');
-  add('h4', 'Cited claim');
-  add('p', claim?.text || 'No claim selected. You are browsing the available evidence.');
-  const quotes = [...new Set((claim?.support || []).filter(item => item.chunk_id === passage.chunk_id).map(item => item.quote))];
-  add('h4', 'Selected supporting quote');
-  if (quotes.length) {
-    for (const quote of quotes) add('blockquote', quote, 'source-exact-quote');
-    add('p', 'Quote association retained from this claim. Quote membership is not independent verification of claim support.', 'meta');
-  } else add('p', claim ? 'No exact supporting quote was supplied for this claim in this passage.' : 'Select a claim citation to retain its exact quote association.', 'meta');
+  if (claim) {
+    add('h4', 'Cited claim');
+    add('p', claim.text);
+    const quotes = [...new Set((claim.support || []).filter(item => item.chunk_id === passage.chunk_id).map(item => item.quote))];
+    add('h4', 'Selected supporting quote');
+    if (quotes.length) {
+      for (const quote of quotes) add('blockquote', quote, 'source-exact-quote');
+    } else add('p', 'No exact quote from this passage was attached to the claim.', 'meta');
+  }
   add('h4', passage.section || 'Source passage');
   const content = add('div', undefined, 'source-reading');
   const structured = structuredSource(passage.reader);

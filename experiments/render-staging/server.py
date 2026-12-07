@@ -33,9 +33,9 @@ ASSETS = {
     'index.html', 'app.js', 'async-guards.js', 'chart-select.js', 'chart-svg.js',
     'consult.css', 'evidence.js', 'prefs.js', 'answer-export.js', 'math.js',
     'read-aloud.css', 'read-aloud.mjs', 'research-speech.js', 'source-reader.js',
-    'kpmg-logo-white.png',
+    'kpmg-logo-white.png', 'chart-echarts.js',
 }
-VENDOR = re.compile(r'vendor/katex/(?:katex\.min\.(?:js|css)|fonts/[A-Za-z0-9_-]+\.woff2)')
+VENDOR = re.compile(r'vendor/katex/(?:katex\.min\.(?:js|css)|fonts/[A-Za-z0-9_-]+\.woff2)|vendor/echarts/echarts\.min\.js')
 FONTS = re.compile(r'fonts/[a-z0-9-]+\.woff2')  # bundled Inter and Source Serif 4
 BRIEF = r'/api/briefs/[0-9a-f]{32}'
 CONVERSATION = r'/api/conversations/[0-9a-f]{32,33}'

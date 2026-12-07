@@ -297,6 +297,9 @@
 /onboarding/frontend/ui-consult/chart-svg.js -text
 /onboarding/frontend/ui-consult/evidence.js -text
 /onboarding/frontend/ui-consult/prefs.js -text
+/onboarding/frontend/ui-consult/chart-echarts.js -text
+/onboarding/frontend/ui/vendor/echarts/echarts.min.js -text
+/onboarding/frontend/ui/vendor/echarts/ECHARTS-LICENSE.txt -text
 /onboarding/frontend/ui-consult/kpmg-logo-white.png -text
 /onboarding/frontend/ui-consult/fonts/inter-latin-ext-opsz-normal.woff2 -text
 /onboarding/frontend/ui-consult/fonts/inter-latin-opsz-normal.woff2 -text

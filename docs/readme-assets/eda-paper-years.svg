@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 680 332" width="680" height="332">
+<title id="title">When the papers were submitted</title><desc id="desc">2024: 35 papers, 2025: 37 papers, 2026: 28 papers. The 2026 bar reflects part of the year.</desc>
+<style>
+svg {
+  --paper:#ffffff; --wash:#edf4fe; --ink:#102943; --sub:#3d5873;
+  --edge:#bdcede; --grid:#dce6f1; --blue:#124e9c; --pale:#90b4e0;
+  font-family:system-ui, 'Segoe UI', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  svg {
+    --paper:#101d2b; --wash:#172c44; --ink:#edf5ff; --sub:#c0d1e4;
+    --edge:#496078; --grid:#344b61; --blue:#a1c7ff; --pale:#4e79a4;
+  }
+}
+text { fill:var(--ink) }
+.paper { fill:var(--paper); stroke:var(--edge) }
+.wash { fill:var(--wash); stroke:var(--edge) }
+.rule { fill:none; stroke:var(--edge) }
+.grid { fill:none; stroke:var(--grid) }
+.arrow { fill:none; stroke:var(--blue); stroke-width:2; marker-end:url(#tip) }
+.dot { fill:var(--blue) }
+.ghost { fill:var(--paper); stroke:var(--blue); stroke-width:2 }
+.bar { fill:var(--blue) }
+.baseline { fill:var(--pale) }
+.quiet { fill:var(--sub) }
+.accent { fill:var(--blue) }
+.overline { fill:var(--blue); font-weight:700; letter-spacing:2px }
+.strong { font-weight:700 }
+.herowhite { fill:#f5f9ff }
+.heroice { fill:#bcdbff }
+</style>
+<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--blue)" stroke-width="1.2"/></marker></defs>
+<rect x="1" y="1" width="678" height="330" rx="16" class="paper"/>
+<text x="28" y="40" class="overline" font-size="17" text-anchor="start">CORPUS COVERAGE</text>
+<text x="28" y="82" class="strong" font-size="32" text-anchor="start">When the papers were submitted</text>
+<text x="28" y="115" class="quiet" font-size="21" text-anchor="start">Year of first arXiv submission · 100 papers</text>
+<path d="M28 244H652" class="rule"/>
+<rect x="81" y="156.5" width="104" height="87.5" rx="4" class="bar"/>
+<text x="133" y="146.5" class="strong" font-size="23" text-anchor="middle">35</text>
+<text x="133" y="272" class="strong" font-size="20" text-anchor="middle">2024</text>
+<rect x="288" y="151.5" width="104" height="92.5" rx="4" class="bar"/>
+<text x="340" y="141.5" class="strong" font-size="23" text-anchor="middle">37</text>
+<text x="340" y="272" class="strong" font-size="20" text-anchor="middle">2025</text>
+<rect x="495" y="174.0" width="104" height="70.0" rx="4" class="bar"/>
+<text x="547" y="164.0" class="strong" font-size="23" text-anchor="middle">28</text>
+<text x="547" y="272" class="strong" font-size="20" text-anchor="middle">2026</text>
+<text x="28" y="309" class="quiet" font-size="20" text-anchor="start">2026 is a partial year in this curated snapshot.</text>
+</svg>

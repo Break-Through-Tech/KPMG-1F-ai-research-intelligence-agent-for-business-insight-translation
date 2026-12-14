@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 680 418" width="680" height="418">
+<title id="title">AI research system architecture</title><desc id="desc">Offline ingestion builds the approved index. Live requests resolve context, retrieve source evidence from the index and surface the accepted result in Research Desk.</desc>
+<style>
+svg {
+  --paper:#ffffff; --wash:#edf4fe; --ink:#102943; --sub:#3d5873;
+  --edge:#bdcede; --grid:#dce6f1; --blue:#124e9c; --pale:#90b4e0;
+  font-family:system-ui, 'Segoe UI', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  svg {
+    --paper:#101d2b; --wash:#172c44; --ink:#edf5ff; --sub:#c0d1e4;
+    --edge:#496078; --grid:#344b61; --blue:#a1c7ff; --pale:#4e79a4;
+  }
+}
+text { fill:var(--ink) }
+.paper { fill:var(--paper); stroke:var(--edge) }
+.wash { fill:var(--wash); stroke:var(--edge) }
+.rule { fill:none; stroke:var(--edge) }
+.grid { fill:none; stroke:var(--grid) }
+.arrow { fill:none; stroke:var(--blue); stroke-width:2; marker-end:url(#tip) }
+.dot { fill:var(--blue) }
+.ghost { fill:var(--paper); stroke:var(--blue); stroke-width:2 }
+.bar { fill:var(--blue) }
+.baseline { fill:var(--pale) }
+.quiet { fill:var(--sub) }
+.accent { fill:var(--blue) }
+.overline { fill:var(--blue); font-weight:700; letter-spacing:2px }
+.strong { font-weight:700 }
+.herowhite { fill:#f5f9ff }
+.heroice { fill:#bcdbff }
+</style>
+<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--blue)" stroke-width="1.2"/></marker></defs>
+<rect x="1" y="1" width="678" height="416" rx="16" class="paper"/>
+<text x="28" y="40" class="overline" font-size="17" text-anchor="start">SYSTEM ARCHITECTURE</text>
+<text x="28" y="82" class="strong" font-size="32" text-anchor="start">From papers to the Research Desk</text>
+<rect x="24" y="108" width="302" height="280" rx="12" class="wash"/>
+<rect x="354" y="108" width="302" height="280" rx="12" class="wash"/>
+<text x="38" y="137" class="strong" font-size="20" text-anchor="start">Offline preparation</text>
+<text x="368" y="137" class="strong" font-size="20" text-anchor="start">Live request</text>
+<rect x="38" y="152" width="274" height="64" rx="8" class="paper"/>
+<text x="52" y="179" class="strong" font-size="20" text-anchor="start">Versioned arXiv papers</text>
+<text x="52" y="202" class="quiet" font-size="17" text-anchor="start">HTML and PDF sources</text>
+<rect x="38" y="232" width="274" height="64" rx="8" class="paper"/>
+<text x="52" y="259" class="strong" font-size="20" text-anchor="start">Extract and index</text>
+<text x="52" y="282" class="quiet" font-size="17" text-anchor="start">Text, tables and MiniLM vectors</text>
+<rect x="38" y="312" width="274" height="64" rx="8" class="paper"/>
+<text x="52" y="339" class="strong" font-size="20" text-anchor="start">Approved local index</text>
+<text x="52" y="362" class="quiet" font-size="17" text-anchor="start">Records, views and vectors</text>
+<rect x="368" y="152" width="274" height="64" rx="8" class="paper"/>
+<text x="382" y="179" class="strong" font-size="20" text-anchor="start">Resolve the question</text>
+<text x="382" y="202" class="quiet" font-size="17" text-anchor="start">Context and business intent</text>
+<rect x="368" y="232" width="274" height="64" rx="8" class="paper"/>
+<text x="382" y="259" class="strong" font-size="20" text-anchor="start">Select source evidence</text>
+<text x="382" y="282" class="quiet" font-size="17" text-anchor="start">Hybrid search and reranking</text>
+<rect x="368" y="312" width="274" height="64" rx="8" class="paper"/>
+<text x="382" y="339" class="strong" font-size="20" text-anchor="start">Research Desk</text>
+<text x="382" y="362" class="quiet" font-size="17" text-anchor="start">Cited answer, insights and review</text>
+<path d="M176 216V231" class="arrow"/>
+<path d="M176 296V311" class="arrow"/>
+<path d="M506 216V231" class="arrow"/>
+<path d="M506 296V311" class="arrow"/>
+<path d="M313 344H340V264H367" class="arrow"/>
+</svg>

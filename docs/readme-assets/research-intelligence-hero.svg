@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 900 292" width="900" height="292">
+<title id="title">KPMG AI Studio | AI Research Intelligence</title><desc id="desc">From cited research to business decisions. Papers lead to passages and traceable findings.</desc>
+<style>
+svg {
+  --paper:#ffffff; --wash:#edf4fe; --ink:#102943; --sub:#3d5873;
+  --edge:#bdcede; --grid:#dce6f1; --blue:#124e9c; --pale:#90b4e0;
+  font-family:system-ui, 'Segoe UI', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  svg {
+    --paper:#101d2b; --wash:#172c44; --ink:#edf5ff; --sub:#c0d1e4;
+    --edge:#496078; --grid:#344b61; --blue:#a1c7ff; --pale:#4e79a4;
+  }
+}
+text { fill:var(--ink) }
+.paper { fill:var(--paper); stroke:var(--edge) }
+.wash { fill:var(--wash); stroke:var(--edge) }
+.rule { fill:none; stroke:var(--edge) }
+.grid { fill:none; stroke:var(--grid) }
+.arrow { fill:none; stroke:var(--blue); stroke-width:2; marker-end:url(#tip) }
+.dot { fill:var(--blue) }
+.ghost { fill:var(--paper); stroke:var(--blue); stroke-width:2 }
+.bar { fill:var(--blue) }
+.baseline { fill:var(--pale) }
+.quiet { fill:var(--sub) }
+.accent { fill:var(--blue) }
+.overline { fill:var(--blue); font-weight:700; letter-spacing:2px }
+.strong { font-weight:700 }
+.herowhite { fill:#f5f9ff }
+.heroice { fill:#bcdbff }
+</style>
+<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--blue)" stroke-width="1.2"/></marker></defs>
+<rect x="1" y="1" width="898" height="290" rx="18" fill="#0b2547" stroke="#537ba4"/>
+<path d="M44 65H57L63 55H82M44 75H62L68 86H82" fill="none" stroke="#8ec9ff" stroke-width="2.5"/>
+<rect x="36" y="61" width="8" height="18" rx="2" fill="#8ec9ff"/>
+<rect x="82" y="50" width="12" height="12" rx="2" fill="none" stroke="#8ec9ff" stroke-width="2.5"/>
+<rect x="82" y="80" width="12" height="12" rx="2" fill="none" stroke="#8ec9ff" stroke-width="2.5"/>
+<text x="110" y="77" class="heroice strong" font-size="20" text-anchor="start">KPMG · AI STUDIO</text>
+<text x="36" y="144" class="herowhite strong" font-size="64" text-anchor="start">AI Research</text>
+<text x="36" y="208" class="herowhite strong" font-size="64" text-anchor="start">Intelligence</text>
+<text x="40" y="242" class="heroice" font-size="23" text-anchor="start">From cited research to business decisions</text>
+<path d="M36 263H864" stroke="#527ba8"/>
+<path d="M570 76H598V220H570" fill="none" stroke="#5c89bc" stroke-width="2"/>
+<rect x="616" y="60" width="204" height="38" rx="6" fill="#163e6b" stroke="#6793c0"/>
+<path d="M598 79H616" stroke="#8ec9ff" stroke-width="2"/>
+<circle cx="640" cy="79" r="4" fill="#8ec9ff"/>
+<text x="658" y="87" class="herowhite strong" font-size="23" text-anchor="start">Paper</text>
+<rect x="616" y="112" width="204" height="38" rx="6" fill="#163e6b" stroke="#6793c0"/>
+<path d="M598 131H616" stroke="#8ec9ff" stroke-width="2"/>
+<circle cx="640" cy="131" r="4" fill="#8ec9ff"/>
+<text x="658" y="139" class="herowhite strong" font-size="23" text-anchor="start">Passage</text>
+<rect x="616" y="164" width="204" height="38" rx="6" fill="#163e6b" stroke="#6793c0"/>
+<path d="M598 183H616" stroke="#8ec9ff" stroke-width="2"/>
+<circle cx="640" cy="183" r="4" fill="#8ec9ff"/>
+<text x="658" y="191" class="herowhite strong" font-size="23" text-anchor="start">Finding</text>
+</svg>

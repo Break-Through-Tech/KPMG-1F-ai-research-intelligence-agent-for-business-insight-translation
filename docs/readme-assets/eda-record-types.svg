@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 680 278" width="680" height="278">
+<title id="title">What the index can cite</title><desc id="desc">3,662 text records and 4,005 structured table rows in 7,667 indexed parents.</desc>
+<style>
+svg {
+  --paper:#ffffff; --wash:#edf4fe; --ink:#102943; --sub:#3d5873;
+  --edge:#bdcede; --grid:#dce6f1; --blue:#124e9c; --pale:#90b4e0;
+  font-family:system-ui, 'Segoe UI', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  svg {
+    --paper:#101d2b; --wash:#172c44; --ink:#edf5ff; --sub:#c0d1e4;
+    --edge:#496078; --grid:#344b61; --blue:#a1c7ff; --pale:#4e79a4;
+  }
+}
+text { fill:var(--ink) }
+.paper { fill:var(--paper); stroke:var(--edge) }
+.wash { fill:var(--wash); stroke:var(--edge) }
+.rule { fill:none; stroke:var(--edge) }
+.grid { fill:none; stroke:var(--grid) }
+.arrow { fill:none; stroke:var(--blue); stroke-width:2; marker-end:url(#tip) }
+.dot { fill:var(--blue) }
+.ghost { fill:var(--paper); stroke:var(--blue); stroke-width:2 }
+.bar { fill:var(--blue) }
+.baseline { fill:var(--pale) }
+.quiet { fill:var(--sub) }
+.accent { fill:var(--blue) }
+.overline { fill:var(--blue); font-weight:700; letter-spacing:2px }
+.strong { font-weight:700 }
+.herowhite { fill:#f5f9ff }
+.heroice { fill:#bcdbff }
+</style>
+<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--blue)" stroke-width="1.2"/></marker></defs>
+<rect x="1" y="1" width="678" height="276" rx="16" class="paper"/>
+<text x="28" y="40" class="overline" font-size="17" text-anchor="start">CORPUS COMPOSITION</text>
+<text x="28" y="82" class="strong" font-size="32" text-anchor="start">What the index can cite</text>
+<text x="28" y="115" class="quiet" font-size="21" text-anchor="start">7,667 parent records in the approved index</text>
+<rect x="28" y="139" width="624" height="32" rx="4" class="baseline"/>
+<rect x="326.04199817399245" y="139" width="325.95800182600755" height="32" rx="4" class="bar"/>
+<path d="M326.04 140V170" class="paper"/>
+<text x="28" y="207" class="strong" font-size="22" text-anchor="start">3,662 text passages</text>
+<text x="652" y="207" class="strong" font-size="22" text-anchor="end">4,005 table rows</text>
+<text x="28" y="247" class="quiet" font-size="20" text-anchor="start">Table rows make up just over half of the citable index.</text>
+</svg>

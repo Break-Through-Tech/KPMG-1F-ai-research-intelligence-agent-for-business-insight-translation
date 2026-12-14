@@ -5,7 +5,7 @@ This checklist maps the 20 items in the assignment brief to the [README draft](.
 | # | Criterion | Where to look | Review |
 | ---: | --- | --- | --- |
 | 1 | Short title identifying the host company | [Title and introduction](../README.md#kpmg-ai-studio--ai-research-intelligence) | The title identifies KPMG and the research intelligence project. |
-| 2 | Names, GitHub handles and individual contributions | [Team](../README.md#team) | Six final-presentation fellows mapped to repository records. Team sign-off is listed in the readiness checklist. |
+| 2 | Names, GitHub handles and individual contributions | [Team](../README.md#team) | Six confirmed team members, with GitHub handles and contributions tied to repository records. |
 | 3 | Two to five achievement highlights | [Project highlights](../README.md#project-highlights) | Four highlights cover indexing, completeness, business reasoning and the hosted prototype. |
 | 4 | Logical repository and folder organization | [Repository map and stack](../README.md#repository-map-and-stack) | Paths explain where to find ingestion, retrieval, evaluation, UI and deployment. |
 | 5 | Reproducible installation and usage | [Run locally](../README.md#run-locally) | PR fixture commands, expected result, onboarding tests, and separate instructions for the approved library. |
@@ -19,7 +19,7 @@ This checklist maps the 20 items in the assignment brief to the [README draft](.
 | 13 | Important files and functions | [Repository map](../README.md#repository-map-and-stack) | Names the B2 entry point and points to business, review, persistence and staging components. |
 | 14 | Results charts or summary tables | [Evaluation and results](../README.md#evaluation-and-results) | Includes paired research and fine-tuning charts, case-group results, and a table of the Qwen checks. |
 | 15 | Performance metrics and baselines | [Evaluation and results](../README.md#evaluation-and-results) | Distinguishes completeness, availability, citation grounding, evidence recall and latency. |
-| 16 | What worked, what failed and why | [Results](../README.md#evaluation-and-results), [Qwen experiment](../README.md#qwen-fine-tuning-experiment), [limitations](../README.md#limitations-and-next-steps) | Covers cross-paper coverage, partial-evidence answers and citation support across the relevant evaluations. |
+| 16 | What worked, what failed and why | [Results](../README.md#evaluation-and-results), [Qwen experiment](../README.md#qwen-fine-tuning-experiment), [limitations](../README.md#limitations-and-next-steps) | Explains where completeness points were lost, alongside cross-paper coverage, partial-evidence answers and citation support. |
 | 17 | Future improvements and next steps | [Benchmark](../README.md#retrieval-benchmark-in-progress), [next steps](../README.md#limitations-and-next-steps) | Covers the retrieval benchmark, reference label review, productivity study and recent-public-research experiment. |
 | 18 | Clear, concise, professional writing | [README](../README.md) | Uses an opening summary, a concrete workflow and short explanations near figures and tables. |
 | 19 | Effective Markdown formatting | [README](../README.md) | Uses descriptive headings, accessible figure text, tables, fenced commands and locally stored SVGs. |

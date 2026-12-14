@@ -4,7 +4,7 @@
 
 Before advising a client on an AI technique, consultants need to find the relevant studies, check what they measured, and decide whether the findings apply to the client's work. For KPMG's Break Through Tech AI Studio challenge, we built a workspace that brings cited findings, supporting evidence, and suggested business actions into a brief a teammate can review. [Challenge brief](Challenge-Project-Overview.md)
 
-[Run the fixture](#run-the-fixture-for-pr-review) · [Architecture](#architecture) · [Results](#evaluation-and-results) · [Fine-tuning](#qwen-fine-tuning-experiment) · [Team](#team)
+[Run the fixture](#try-the-fixture) · [Architecture](#architecture) · [Results](#evaluation-and-results) · [Fine-tuning](#qwen-fine-tuning-experiment) · [Team](#team)
 
 **100 research papers** · **7,667 citable records** · **11,030 search windows**
 
@@ -21,7 +21,7 @@ Before advising a client on an AI technique, consultants need to find the releva
 
 ## What a consultant can do
 
-In the TravelPlanner example above, a dispatch team asks what research says about routing assistants that must satisfy several constraints at once. The result gives the team a concrete question to test on its own routes. Can the assistant satisfy delivery windows, staffing limits, and vehicle requirements in the same plan?
+The TravelPlanner example above shows that agents can satisfy individual requirements and still miss others in the same plan. A dispatch team could use that finding to decide what to measure on its own routes. One useful check is the share of routes that meet **every** delivery window, staffing limit, and vehicle requirement. The paper evaluated travel planning, so the dispatch team would need its own results before relying on the assistant.
 
 In **Answer**, readers can follow a citation to its source. **Sources** lists the papers, and **Evidence** shows the passages and table rows behind the findings. In **Workspace**, a teammate can refine the business context and record a review decision for the saved brief.
 
@@ -45,7 +45,7 @@ We build the paper index ahead of time. For each question, the app searches for 
 
 ![Standard S2 workflow. Evidence goes to separate draft and review calls, then Python validation records gaps and saves accepted findings.](docs/readme-assets/research-workflow.svg)
 
-**Prepare and search.** We extract from versioned HTML or PDFs, normalize text, and retain section or page references, table labels, values, and units. BM25 finds exact terms, MiniLM embeddings match paraphrases, and reciprocal rank fusion combines the rankings with paper and phrase signals. A MiniLM cross-encoder scores the shortlist against the question.
+**Prepare and search.** We extract from versioned HTML or PDFs, normalize text, and retain section or page references, table labels, values, and units. BM25 finds exact terms, MiniLM embeddings match paraphrases, and reciprocal rank fusion combines the rankings with paper and phrase signals. A MiniLM cross-encoder reads each shortlisted passage together with the question. Screening only the shortlist keeps the number of those comparisons manageable.
 
 **Select and check evidence.** Each follow-up retrieves its own evidence after resolving any references to earlier turns. Standard S2 can search for multiple parts of a comparison and prioritize related rows within its context budget. A separate model call reviews the draft. Python then checks response structure, source IDs, exact quotes, numerical values, and available table attribution. The result records gaps alongside the accepted findings.
 
@@ -68,7 +68,7 @@ The hosted release uses the evaluated Standard S2 configuration for research. Th
 
 ## The research corpus
 
-The library is a curated snapshot of public arXiv preprints on AI. The index keeps the full source records for citation and uses shorter extracts for search. Each table row can be cited individually. The search extracts use up to 224 MiniLM tokens with 32 tokens of overlap. The source manifest records paper versions and input hashes so the index can be reproduced. [Source manifest](onboarding/demo-100-sources.json) · [Data preparation](docs/data-preparation.md) · [Index build](src/experimental/README.md)
+The library is a curated snapshot of public arXiv preprints on AI. The index keeps the full source records for citation and uses shorter extracts for search. Each table row can be cited individually. The search extracts use up to 224 MiniLM tokens with 32 tokens of overlap. The source manifest records paper versions and input hashes to identify the exact inputs behind the evaluated index. [Source manifest](onboarding/demo-100-sources.json) · [Data preparation](docs/data-preparation.md) · [Index build](src/experimental/README.md)
 
 ![EDA figure showing 3,662 text passages and 4,005 structured table rows in the approved corpus](docs/readme-assets/eda-record-types.svg)
 
@@ -76,7 +76,7 @@ Table rows make up just over half the citable records. Indexing the rows alongsi
 
 ![EDA figure showing 35 papers first submitted to arXiv in 2024, 37 in 2025, and 28 in 2026](docs/readme-assets/eda-paper-years.svg)
 
-The collection spans submissions from 2024 through part of 2026. The counts describe the selected papers and the period covered by the snapshot.
+The collection spans submissions from 2024 through part of 2026. Since the 2026 count covers only part of the year, use the chart to see which years the library covers when assessing how recent the evidence is.
 
 Both figures use the approved demo-100 parent index. [Visual sources and reproduction](docs/readme-assets/DESIGN.md) · [Earlier EDA notebook](notebooks/KPMG_Arxiv_EDA.ipynb) · [Notebook replay scope](docs/eda-replay.md)
 
@@ -140,6 +140,8 @@ The six configurations cover keyword-only, dense-only, hybrid, a comparison that
 
 ## Limitations and next steps
 
+Missing evidence was the largest source of lost completeness in the fresh-v3 test. The audit attributed **8.5 of the 13 points** Standard S2 lost to missing evidence and **4.5** to findings it missed despite having evidence. That gives us two checks for future work. First, test whether the retriever finds the needed passage from each paper in a comparison. Then check whether the answer actually uses it. [Completeness audit](experiments/consolidated-v2/FRESH-V3-FINAL-REPORT.md#4-why-completeness-failed-retrieval-coverage-not-synthesis)
+
 - **Research coverage.** Comparisons can miss a relevant paper or table row. A quote match can also miss a qualifier or an attribution error. Source inspection and version-specific review give teammates a way to check the answer.
 - **Service availability.** Hosted generation depends on provider quotas and service health. Research findings stay available if business generation fails.
 - **Consultant workflow study.** A proposed study compares this workspace with manual research and a general AI assistant on comparable memo tasks. It would vary task order, time drafting and review, and use blind scoring for citation fidelity and usefulness. An ROI estimate would also account for adoption, API, infrastructure, implementation, and maintenance costs. Consultant time savings, ROI, and KPMG adoption have yet to be measured.
@@ -147,11 +149,13 @@ The six configurations cover keyword-only, dense-only, hybrid, a comparison that
 
 ## Run locally
 
-### Run the fixture for PR review
+### Try the fixture
 
-From the repository root, with the PR branch checked out, run the following. Use Python 3.11 and Git. On Windows, use a short checkout path such as `C:/dev/kpmg-ai`. A deeply nested checkout can exceed the path limit when staging frontend assets. The first setup downloads pinned public model files and Python dependencies. You can run the fixture with no API keys or access to the project corpus.
+Use Python 3.11 and Git. If you already have the repository, start at `python --version` from its root. For a pull request, check out the proposed branch before running setup. On Windows, use a short checkout path such as `C:/dev/kpmg-ai`. A deeply nested checkout can exceed the path limit when staging frontend assets. The first setup downloads pinned public model files and Python dependencies. You can run the fixture with no API keys or access to the project corpus.
 
 ```bash
+git clone https://github.com/Break-Through-Tech/KPMG-1F-ai-research-intelligence-agent-for-business-insight-translation.git kpmg-ai
+cd kpmg-ai
 python --version
 python onboarding/setup.py setup --fixture --runtime native
 python onboarding/setup.py start --fixture --runtime native --engine s2
@@ -209,3 +213,5 @@ Thanks to AI Studio Coach Jenna Hunte, KPMG Challenge Advisor Agnieszka (AJ) Jet
 ## Licensing
 
 The repository does not yet declare a project-wide software license. The paper snapshots and derived corpus assets have source-specific terms, and public arXiv access alone does not authorize redistribution of the exact bundle. The repository keeps the paper-by-paper inventory and third-party notices with the relevant assets. [Corpus license inventory](onboarding/demo-100-licenses.json) · [Asset access and clearance](onboarding/PUBLISHING.md)
+
+[AI Studio grading checklist](docs/readme-rubric-checklist.md)

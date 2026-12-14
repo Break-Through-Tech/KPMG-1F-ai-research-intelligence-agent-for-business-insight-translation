@@ -1,0 +1,25 @@
+{
+  "corpus": {
+    "parents_sha256": "78d8efd7c9df075be09ffa5f3a9c7ca79c54efa2d7caf75c8f0329ea72ff41aa",
+    "text_passages": 3662,
+    "table_rows": 4005,
+    "first_submission_year": {"2024": 35, "2025": 37, "2026": 28}
+  },
+  "fresh_v3": {
+    "source": "../../experiments/consolidated-v2/FRESH-V3-FINAL-REPORT.md",
+    "questions": 8,
+    "possible": 38,
+    "target_percent": 80,
+    "baseline": 17.5,
+    "standard_s2": 25
+  },
+  "qwen": {
+    "source": "../../experiments/qwen-extraction/HUGGING-FACE-ADAPTER.md",
+    "checks": [
+      ["Development", 4, 33, 48],
+      ["No evidence", 8, 8, 8],
+      ["Numeric probes", 13, 16, 16],
+      ["Partial evidence", 1, 0, 10]
+    ]
+  }
+}

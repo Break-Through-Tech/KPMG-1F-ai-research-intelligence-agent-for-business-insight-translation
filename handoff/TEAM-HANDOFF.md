@@ -1,4 +1,4 @@
-# Proofline team handoff
+# AI Research Intelligence team handoff
 
 This guide follows a question from the Research Desk to a saved answer. It also explains how the paper library was built, how the three research architectures differ, and what the evaluations actually showed.
 
@@ -13,7 +13,7 @@ The hosted release runs **Standard S2 for research**. **Google Gemini Flash-Lite
 | Code validation | Python rules and schema checks | Accepted or withheld items and a record of the checks |
 | Human review | A teammate in Workspace | A saved approval, change request or rejection for a specific version |
 
-The deployed release pin is **`8ab58a89a9fc747295b04d85d8824043b4776b20`** on `deploy/azure-vm`, also recorded on `khoi/proofline-conversations`. The older implementation on `main` and the local operating-mode work have different behavior. See [hosting and release status](#8-hosting-configuration-and-operations) for the differences.
+The deployed release pin is **`8ab58a89a9fc747295b04d85d8824043b4776b20`** on `deploy/azure-vm`. The older implementation on `main` and the local operating-mode work have different behavior. See [hosting and release status](#8-hosting-configuration-and-operations) for the differences.
 
 ## 2. What happens when someone asks a question
 
@@ -53,7 +53,7 @@ flowchart TB
 
 A follow-up such as “What about the risks?” can refer to the preceding insurance claims discussion. Research Desk shows the resolved wording under **Interpreted as** so the user can see what the system searched for. If “that one” could refer to multiple items, the app can ask which item the user means before starting research. A new topic is searched independently. The current service stores pending clarifications in memory, so a restart can clear them.
 
-Research and business work are saved independently enough that a slow or failed business call leaves the cited research available. Duplicate automatic requests for the same saved version are guarded. Users can still deliberately customize the context and save a new interpretation. See [the hosted request handler](../experiments/render-staging/server.py), [conversation tests](../tests/test_conversations.py) and [the deployment handoff](../docs/proofline-conversations-deploy-handoff.md).
+Research and business work are saved independently enough that a slow or failed business call leaves the cited research available. Duplicate automatic requests for the same saved version are guarded. Users can still deliberately customize the context and save a new interpretation. See [the hosted request handler](../experiments/render-staging/server.py), [conversation tests](../tests/test_conversations.py) and [the deployment handoff](../docs/conversations-deploy-handoff.md).
 
 ## 3. How the research library works
 
@@ -201,7 +201,7 @@ The complete saved production research and business wording for that insurance c
 | Proportionate action | Ask claims QA to compare existing summaries with the underlying case documents and categorize attribution errors before deciding where a source-link check belongs. Use the insurer's own review data to estimate frequency. |
 | Human judgment | The claims owner decides what counts as a material error. The relevant governance or compliance owner determines the applicable controls before anything touches a customer workflow. |
 
-See [conversation fixtures](../tests/test_conversations.py) and [recorded live and scripted verification](../docs/proofline-conversations-deploy-handoff.md#3-tests-completed).
+See [conversation fixtures](../tests/test_conversations.py) and [recorded live and scripted verification](../docs/conversations-deploy-handoff.md#3-tests-completed).
 
 ### What users see in Research Desk
 
@@ -210,7 +210,7 @@ See [conversation fixtures](../tests/test_conversations.py) and [recorded live a
 | **New research** and **question input** | Start a new thread and submit a research request. The browser loads the service capabilities before offering optional features. |
 | **Conversation history** and **follow-up input** | Reopen saved turns or send a new question linked to the same conversation. **Interpreted as** shows a resolved follow-up. A clarification can stop the search until the user identifies the subject. |
 | **Answer** | Shows accepted findings and clickable research citations. A **Partial answer** notice explains gaps. Eligible **Business insights** load independently below the findings, with suggested actions and expandable assumptions or risks where available. |
-| **Sources** | Groups relevant papers and supporting statements. Opening a citation can show its excerpt in the source viewer. Original paper links point to the source outside Proofline. |
+| **Sources** | Groups relevant papers and supporting statements. Opening a citation can show its excerpt in the source viewer. Original paper links point to the source outside the workspace. |
 | **Evidence** | Groups evidence cards and supporting statements by paper. Extracted tables display the rows used in the answer and retain the source link. Open the original paper to see the complete table or confirm a chart the app did not extract. |
 | **Workspace** | Opens business context customization and saved versions. **Research notes** surfaces review and evidence detail. **Human review** records approval, request changes with notes, or rejection for the selected version. |
 | **Library** | Reopens saved briefs and their versions. Archiving hides a conversation from active history while its answers stay accessible in Library. |
@@ -244,7 +244,7 @@ The Meta Muse Wonder 1.0 research qualification used **25 attempts, zero retries
 
 Research and business qualify against different tasks. Research must attach the right quote to each claim, preserve the metric and condition, and cover the question. Business reasoning starts from accepted findings and asks what conditional action might matter. Passing that second role does not clear a research grounding failure. AI-assisted adjudication and offline tests are engineering evidence. Human stakeholder acceptance remains a separate decision.
 
-**Find the records.** Start with the [fresh-v3 report](../experiments/consolidated-v2/FRESH-V3-FINAL-REPORT.md), [fresh-v4 report](../experiments/retrieval-v3/FINAL-REPORT-fresh-v4.md), [frozen fresh-v4 questions](../experiments/retrieval-v3/fresh-v4/questions.json), [answer key](../experiments/retrieval-v3/fresh-v4/answer-key.md), [audit](../experiments/retrieval-v3/fresh4-audit.json), [Google Gemini Hydrogen qualification and replay summary](https://github.com/Break-Through-Tech/KPMG-1F-ai-research-intelligence-agent-for-business-insight-translation/blob/928bdd3f364ef5f8ac4c3f0afdbf024f33f9773b/docs/business-translation-hydrogen.md) and [deployment verification](../docs/proofline-conversations-deploy-handoff.md#3-tests-completed).
+**Find the records.** Start with the [fresh-v3 report](../experiments/consolidated-v2/FRESH-V3-FINAL-REPORT.md), [fresh-v4 report](../experiments/retrieval-v3/FINAL-REPORT-fresh-v4.md), [frozen fresh-v4 questions](../experiments/retrieval-v3/fresh-v4/questions.json), [answer key](../experiments/retrieval-v3/fresh-v4/answer-key.md), [audit](../experiments/retrieval-v3/fresh4-audit.json), [Google Gemini Hydrogen qualification and replay summary](https://github.com/Break-Through-Tech/KPMG-1F-ai-research-intelligence-agent-for-business-insight-translation/blob/928bdd3f364ef5f8ac4c3f0afdbf024f33f9773b/docs/business-translation-hydrogen.md) and [deployment verification](../docs/conversations-deploy-handoff.md#3-tests-completed).
 
 For the raw engineering assessments, ask the evaluation archive owner for approved read access. The Google Gemini Hydrogen sheets are filed under `evaluation/business-translation-capability-diagnostic/`, the earlier business runs under `data/processed/business-translation-archive/`, the M1 run receipt in `combined-v1-multiagent-skipfit6k-v2/run.json`, and the research fallback qualification under `muse-research-comparison-8ab58a8/wonder-qualification/review/`. That last archive's `execution-receipt.json` SHA-256 is `7221b17de42fb45b001fcade17383584b8dd88aa3353b97589d7539207b92131`. This guide includes the results without requiring the raw archives to understand them.
 
@@ -254,7 +254,7 @@ For the raw engineering assessments, ask the evaluation archive owner for approv
 
 | | Hosted configuration |
 | --- | --- |
-| Release | `deploy/azure-vm` at `8ab58a89a9fc747295b04d85d8824043b4776b20`. `khoi/proofline-conversations` records the same release. It includes the conversation code through `1125a99`. `main` was checked at `ce226375b27b6ade2496699edec308f17fec3e07` and does not contain this release. |
+| Release | `deploy/azure-vm` at `8ab58a89a9fc747295b04d85d8824043b4776b20`. It includes the conversation code through `1125a99`. `main` was checked at `ce226375b27b6ade2496699edec308f17fec3e07` and does not contain this release. |
 | Server | Azure Linux VM, Caddy HTTPS reverse proxy, systemd `kpmg-preview` service and a Python HTTP server. The frontend and API share an origin. The approved staged frontend and index are verified. |
 | Authentication | Shared reviewer login with same-origin request checks. Ask the Azure or team access owner for credentials through the approved channel. On the VM, private configuration lives in `/etc/kpmg/preview.env`. |
 | Research | `RESEARCH_ENGINE=s2`, `S2_PAPER_BALANCE=0`. Google Gemini Flash-Lite for drafting and reviewing, plus intent recognition and follow-up resolution. Temporary research 5xx errors can trigger two bounded retries after about 2 and 6 seconds. |
@@ -270,19 +270,19 @@ If Google research remains unavailable, explain the provider or local quota prob
 
 | Status | Work |
 | --- | --- |
-| Implemented locally, undeployed | `codex/proofline-operating-modes` at `6f4d88e9ac49b317e33d58c112a83164c1a14e3a`. `free_only` blocks Meta, `standard` has a $2/day limit, `demo` has a $10/day limit. All three keep Google Gemini Flash-Lite for research and context. The two paid profiles keep Google Gemini Hydrogen primary with Meta Muse Wonder 1.0 as the qualified business fallback. |
+| Implemented locally, undeployed | Operating-mode commit `6f4d88e9ac49b317e33d58c112a83164c1a14e3a`. `free_only` blocks Meta, `standard` has a $2/day limit, `demo` has a $10/day limit. All three keep Google Gemini Flash-Lite for research and context. The two paid profiles keep Google Gemini Hydrogen primary with Meta Muse Wonder 1.0 as the qualified business fallback. |
 | Experimental and preserved | Multi-Agent, S3 and R2 research paths, coverage prototypes, historical business screening and prior benchmark artifacts. |
 | Rejected for this release | Meta Muse Wonder 1.0 as research synthesis or review primary or fallback. Its promising context tests do not authorize enabling it for intent or follow-ups. |
 
-An administrator controls local profiles through `PROOFLINE_OPERATING_MODE` and may lower the profile cap with `PROOFLINE_MUSE_DAILY_CAP_USD`. Restart to reload configuration. Invalid modes or limits and an unusable ledger block paid dispatch. The shared SQLite ledger reserves the estimated input and full output allowance, including reasoning, in an atomic transaction before it sends a Meta request. Known usage settles the reservation. Unknown usage after a timeout remains reserved, including across UTC rollover. Use one persistent ledger for all deployment workers. Regular users cannot bypass or change the budget from a browser request. The hosted release still uses its existing $5 cap.
+An administrator controls the operating mode and can lower the profile cap through server-side settings. See the configuration keys in operating-mode commit `6f4d88e`. Restart to reload configuration. Invalid modes or limits and an unusable ledger block paid dispatch. The shared SQLite ledger reserves the estimated input and full output allowance, including reasoning, in an atomic transaction before it sends a Meta request. Known usage settles the reservation. Unknown usage after a timeout remains reserved, including across UTC rollover. Use one persistent ledger for all deployment workers. Regular users cannot bypass or change the budget from a browser request. The hosted release still uses its existing $5 cap.
 
 ### Run it locally or take over operations
 
 1. **Check out the pinned release.** From a clone with repo access, run `git fetch origin deploy/azure-vm` and `git switch --detach 8ab58a89a9fc747295b04d85d8824043b4776b20`. Use a new branch from the pin if you plan to change files.
 2. **Start with the offline fixture.** With Python 3.11 and Docker, run `py -3.11 onboarding/setup.py --fixture`, then `py -3.11 onboarding/setup.py start --fixture` from the repo root. Follow the URL and sample question it prints. This exercises staging and the UI with synthetic data and no model calls. It cannot measure scientific or business quality.
 3. **Get the real assets.** Ask the index owner for the approved private asset release or exact demo-100 cache. It includes the parent records, the search views and vector array, the source metadata and the pinned retrieval model assets. See the manifest and onboarding instructions for filenames and hashes. Do not copy the production database into a developer environment.
-4. **Run the approved real local test.** Stage with `py -3.11 onboarding/setup.py setup --runtime native`. Use the private asset location as documented. Follow the [full PowerShell launcher](../docs/proofline-business-hydrogen-local.md#launch-the-full-app-for-an-authorized-local-smoke-test) with a separate scratch state dir and a secret store or masked prompts. Use separate research and business keys. For zero Meta use on this release, leave the Meta key unset and set `BUSINESS_FALLBACK_ENABLED=0` in that local session. For a live test, agree on a call budget and use public or otherwise authorized content.
-5. **Operate Azure from the release runbook.** For a permitted restart, run `sudo systemctl restart kpmg-preview`. Check `sudo systemctl status kpmg-preview`, `sudo journalctl -u kpmg-preview -n 100 --no-pager`, the [health endpoint](https://kpmg-proofline.mexicocentral.cloudapp.azure.com/healthz), and the authenticated app. Treat raw logs and config as private. Verify the pin, data mount, staged hashes, authentication and saved briefs. Before a release or migration, back up config and live SQLite databases using SQLite's online `.backup` and verify integrity and row counts. Use the documented data device. The installer can format an unrecognized empty device.
+4. **Run the approved real local test.** Stage with `py -3.11 onboarding/setup.py setup --runtime native`. Use the private asset location as documented. Follow the [full PowerShell launcher](../docs/business-hydrogen-local.md#launch-the-full-app-for-an-authorized-local-smoke-test) with a separate scratch state dir and a secret store or masked prompts. Use separate research and business keys. For zero Meta use on this release, leave the Meta key unset and set `BUSINESS_FALLBACK_ENABLED=0` in that local session. For a live test, agree on a call budget and use public or otherwise authorized content.
+5. **Operate Azure from the release runbook.** For a permitted restart, run `sudo systemctl restart kpmg-preview`. Check `sudo systemctl status kpmg-preview`, `sudo journalctl -u kpmg-preview -n 100 --no-pager`, `/healthz` on the configured Azure preview hostname, and the authenticated app. Treat raw logs and config as private. Verify the pin, data mount, staged hashes, authentication and saved briefs. Before a release or migration, back up config and live SQLite databases using SQLite's online `.backup` and verify integrity and row counts. Use the documented data device. The installer can format an unrecognized empty device.
 6. **Roll back carefully.** Follow the documented path to `25b53af` if authorized. It can read saved briefs while ignoring the newer conversation tables. This can make briefs from soft-deleted conversations visible again. Preserve new backups, and get data-owner approval before restoring an older database that would lose newer work.
 
 | Symptom | First check |
@@ -293,7 +293,7 @@ An administrator controls local profiles through `PROOFLINE_OPERATING_MODE` and 
 | Research succeeds but no business card appears | Check intent, context, eligible accepted evidence, server flags and provider or local spend status. Try Workspace customization if context was missing. |
 | A follow-up seems to answer the wrong question | Read **Interpreted as**. Rephrase the reference or start new research if the subject changed. |
 
-The historical v3 report's “baseline stays default,” the standalone Google Gemini Hydrogen note “off by default,” and the local operating-mode document each describe their own release or test environment. For the current Azure application, use the [conversation release handoff](../docs/proofline-conversations-deploy-handoff.md), [Azure configuration guide](../deploy/azure/README.md) and [onboarding instructions](../onboarding/README.md).
+The historical v3 report's “baseline stays default,” the standalone Google Gemini Hydrogen note “off by default,” and the local operating-mode document each describe their own release or test environment. For the current Azure application, use the [conversation release handoff](../docs/conversations-deploy-handoff.md), [Azure configuration guide](../deploy/azure/README.md) and [onboarding instructions](../onboarding/README.md).
 
 ### Ownership and remaining work
 

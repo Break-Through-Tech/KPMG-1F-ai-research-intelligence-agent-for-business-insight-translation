@@ -1,4 +1,4 @@
-# Run Proofline with Hydrogen locally
+# Run the research workspace with Hydrogen locally
 
 The full preview serves the staged frontend and API used by the Azure launcher.
 Run these commands from the integration worktree with Python 3.11. Use a short
@@ -27,7 +27,7 @@ projects. The business project must have access to Gemini 4 Hydrogen.
     $env:KPMG_ORIGIN = 'http://127.0.0.1:8821'
     $env:PORT = '8821'
     $env:KPMG_GEMINI_DEDICATED_FREE = 'true'
-    $env:KPMG_STATE_DIR = Join-Path $env:TEMP ('proofline-' + [guid]::NewGuid().ToString('N').Substring(0,8))
+    $env:KPMG_STATE_DIR = Join-Path $env:TEMP ('kpmg-research-' + [guid]::NewGuid().ToString('N').Substring(0,8))
     New-Item -ItemType Directory -Path $env:KPMG_STATE_DIR | Out-Null
     $env:KPMG_REVIEW_PASSWORD = Read-Host 'Local password (24+ printable ASCII characters)' -MaskInput
     $env:GOOGLE_API_KEY = Read-Host 'Dedicated research project key' -MaskInput
@@ -40,13 +40,13 @@ projects. The business project must have access to Gemini 4 Hydrogen.
 Use a shell without Gemini endpoint, Vertex, or alternate model overrides. Stop the
 server with Ctrl+C and remove the keys from the session when finished.
 
-1. Open [Proofline](http://127.0.0.1:8821/) and sign in as **reviewer**.
+1. Open the [local research workspace](http://127.0.0.1:8821/) and sign in as **reviewer**.
 2. Ask an applied question supported by the approved index, or open a compatible saved
    answer. To use an existing brief library, point KPMG_STATE_DIR at a private copy of
    its state directory before launching.
 3. In **Answer**, click **Generate business insights**. You can supply **Industry**,
    **Business Workflow**, or **Decision** under **Workspace → Business insight →
-   Customize**. If the workflow cannot be inferred from the original question, Proofline
+   Customize**. If the app cannot infer the workflow from the original question, it
    opens Customize before making a business call.
 4. Review the business citation and check the original research and the new saved
    version. Use public research and non-confidential context for the dedicated

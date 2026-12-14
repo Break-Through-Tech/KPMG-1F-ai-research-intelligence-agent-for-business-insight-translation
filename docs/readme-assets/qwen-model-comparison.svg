@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" viewBox="0 0 680 398" width="680" height="398">
+<title id="title">Qwen development check comparison</title><desc id="desc">Development: untuned 4 of 48, LoRA 33 of 48; No evidence: untuned 8 of 8, LoRA 8 of 8; Numeric probes: untuned 13 of 16, LoRA 16 of 16; Partial evidence: untuned 1 of 10, LoRA 0 of 10</desc>
+<style>
+svg {
+  --paper:#ffffff; --wash:#edf4fe; --ink:#102943; --sub:#3d5873;
+  --edge:#bdcede; --grid:#dce6f1; --blue:#124e9c; --pale:#90b4e0;
+  font-family:system-ui, 'Segoe UI', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  svg {
+    --paper:#101d2b; --wash:#172c44; --ink:#edf5ff; --sub:#c0d1e4;
+    --edge:#496078; --grid:#344b61; --blue:#a1c7ff; --pale:#4e79a4;
+  }
+}
+text { fill:var(--ink) }
+.paper { fill:var(--paper); stroke:var(--edge) }
+.wash { fill:var(--wash); stroke:var(--edge) }
+.rule { fill:none; stroke:var(--edge) }
+.grid { fill:none; stroke:var(--grid) }
+.arrow { fill:none; stroke:var(--blue); stroke-width:2; marker-end:url(#tip) }
+.dot { fill:var(--blue) }
+.ghost { fill:var(--paper); stroke:var(--blue); stroke-width:2 }
+.bar { fill:var(--blue) }
+.baseline { fill:var(--pale) }
+.quiet { fill:var(--sub) }
+.accent { fill:var(--blue) }
+.overline { fill:var(--blue); font-weight:700; letter-spacing:2px }
+.strong { font-weight:700 }
+.herowhite { fill:#f5f9ff }
+.heroice { fill:#bcdbff }
+</style>
+<defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1L7 4L1 7" fill="none" stroke="var(--blue)" stroke-width="1.2"/></marker></defs>
+<rect x="1" y="1" width="678" height="396" rx="16" class="paper"/>
+<text x="28" y="40" class="overline" font-size="17" text-anchor="start">QWEN DEVELOPMENT EVALUATION</text>
+<text x="28" y="82" class="strong" font-size="32" text-anchor="start">What the LoRA adapter changed</text>
+<text x="28" y="118" class="quiet" font-size="20" text-anchor="start">Pass rates on the same development checks</text>
+<text x="516" y="155" class="quiet" font-size="17" text-anchor="middle">Untuned</text>
+<text x="615" y="155" class="quiet" font-size="17" text-anchor="middle">LoRA</text>
+<path d="M210 171V328" class="grid"/>
+<path d="M332 171V328" class="grid"/>
+<path d="M454 171V328" class="grid"/>
+<text x="28" y="193" class="strong" font-size="20" text-anchor="start">Development</text>
+<path d="M230.33 186H377.75" class="rule"/>
+<circle cx="230.33" cy="186" r="6" class="ghost"/>
+<path d="M377.75 182l4 4l-4 4l-4-4z" class="dot"/>
+<text x="516" y="193" class="quiet" font-size="21" text-anchor="middle">4/48</text>
+<text x="615" y="193" class="strong" font-size="21" text-anchor="middle">33/48</text>
+<text x="28" y="237" class="strong" font-size="20" text-anchor="start">No evidence</text>
+<path d="M454.00 230H454.00" class="rule"/>
+<circle cx="454.00" cy="230" r="6" class="ghost"/>
+<path d="M454.00 226l4 4l-4 4l-4-4z" class="dot"/>
+<text x="516" y="237" class="quiet" font-size="21" text-anchor="middle">8/8</text>
+<text x="615" y="237" class="strong" font-size="21" text-anchor="middle">8/8</text>
+<text x="28" y="281" class="strong" font-size="20" text-anchor="start">Numeric probes</text>
+<path d="M408.25 274H454.00" class="rule"/>
+<circle cx="408.25" cy="274" r="6" class="ghost"/>
+<path d="M454.00 270l4 4l-4 4l-4-4z" class="dot"/>
+<text x="516" y="281" class="quiet" font-size="21" text-anchor="middle">13/16</text>
+<text x="615" y="281" class="strong" font-size="21" text-anchor="middle">16/16</text>
+<text x="28" y="325" class="strong" font-size="20" text-anchor="start">Partial evidence</text>
+<path d="M234.40 318H210.00" class="rule"/>
+<circle cx="234.40" cy="318" r="6" class="ghost"/>
+<path d="M210.00 314l4 4l-4 4l-4-4z" class="dot"/>
+<text x="516" y="325" class="quiet" font-size="21" text-anchor="middle">1/10</text>
+<text x="615" y="325" class="strong" font-size="21" text-anchor="middle">0/10</text>
+<text x="210" y="353" class="quiet" font-size="16" text-anchor="middle">0%</text>
+<text x="332.0" y="353" class="quiet" font-size="16" text-anchor="middle">50%</text>
+<text x="454" y="353" class="quiet" font-size="16" text-anchor="middle">100%</text>
+<text x="28" y="379" class="quiet" font-size="20" text-anchor="start">Partially supported questions remained difficult.</text>
+</svg>

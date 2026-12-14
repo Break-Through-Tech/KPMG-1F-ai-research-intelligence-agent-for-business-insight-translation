@@ -1,8 +1,7 @@
-# Deployment handoff: Proofline conversations (for desktop Codex)
+# Research conversations deployment handoff
 
-## 1. What to deploy
-- **Branch:** `khoi/proofline-conversations`. Deploy the branch head; the code commit is `1125a99`, and this
-  handoff is the only commit after it.
+## 1. Release to deploy
+- **Release:** `8ab58a8` is the handoff commit immediately after implementation commit `1125a99`.
 - **Fast-forward:** the branch descends from production `25b53af`, so `deploy/azure-vm` can move forward to it
   without a force-push. **Not yet merged into `main`.** PR review and merging are handled separately.
 
@@ -80,8 +79,8 @@
   the new tables.
 
 ## 6. Azure deployment and verification
-VM `kpmg-preview`, URL https://kpmg-proofline.mexicocentral.cloudapp.azure.com (user `reviewer`; the password
-is unchanged, in `/etc/kpmg/preview.env`). **No new environment variables are required.**
+Use VM `kpmg-preview` and set `KPMG_DOMAIN` in your shell to the hostname configured for the Azure preview.
+The login is `reviewer` and the password lives in `/etc/kpmg/preview.env`.
 
 **1. Back up** (`T=$(date -u +%Y%m%dT%H%M%SZ)`):
 - `sudo cp -p /etc/kpmg/preview.env /etc/kpmg/preview.env.bak-pre-conversations-$T`.
@@ -90,12 +89,12 @@ is unchanged, in `/etc/kpmg/preview.env`). **No new environment variables are re
   with mode 0600 and `pragma integrity_check` = ok.
 - Record the brief, version and review counts.
 
-**2. Fast-forward** `deploy/azure-vm` to the branch head, with no force-push.
+**2. Fast-forward** `deploy/azure-vm` to the reviewed release.
 
 **3. Install:**
 ```
 cd /opt/kpmg/app && sudo -u kpmg git fetch -q origin && sudo -u kpmg git checkout <head>
-sudo KPMG_DOMAIN=kpmg-proofline.mexicocentral.cloudapp.azure.com KPMG_DATA_DEVICE=/dev/disk/azure/scsi1/lun0 bash deploy/azure/install.sh
+sudo KPMG_DOMAIN="$KPMG_DOMAIN" KPMG_DATA_DEVICE=/dev/disk/azure/scsi1/lun0 bash deploy/azure/install.sh
 ```
 Expect about 25 s of downtime. The log should show `Research preview ready` and `business-fallback enabled`.
 
